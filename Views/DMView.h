@@ -16,6 +16,7 @@
 
 class CActuator;
 class CDMDoc;
+class CGame;
 class CField;
 class CGrpHeld;
 class CRaumView;
@@ -50,8 +51,6 @@ protected:
 // Implementation
 public:
 	void InitDungeon(CDMDoc* pDoc);
-	void SetDirection(DIRECTION iRichtung);
-	void Walk();
 
 	virtual ~CDMView();
 
@@ -67,6 +66,7 @@ private:
 	CZauberView* m_pZauberView;
 	CGroupView* m_pGroupView;
 	CRaumView* m_pRaumView;
+	std::unique_ptr<CGame> m_pGame;
 
 	std::unique_ptr<CClientDC> m_pResourceDC;
 	HCURSOR m_hItemCursor = NULL;
@@ -84,7 +84,6 @@ private:
 	bool m_bPause;
 	DMMode m_Modus;
 	DMMode lastModus;
-	DIRECTION m_iWunschRichtung;
 
 	//{{AFX_MSG(CDMView)
 	afx_msg void OnLButtonDown(UINT nFlags, CPoint point);

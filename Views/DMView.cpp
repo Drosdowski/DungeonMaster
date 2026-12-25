@@ -8,6 +8,7 @@
 #include "..\DMDoc.h"
 #include "DMView.h"
 #include "RaumView.h"
+#include "..\Game\Game.h"
 #include "ZauberView.h"
 #include "CGroupView.h"
 #include "..\CalculationHelper/CScreenCoords.h"
@@ -65,12 +66,12 @@ CDMView::CDMView()
 {
 	m_pPictures = NULL;
 	m_pRaumView = new CRaumView();
+	m_pGame = std::make_unique<CGame>(*m_pRaumView);
 	m_pZauberView = new CZauberView();
 	m_pGroupView = NULL;
 	m_bPause = false;
 	m_Modus = MOD_LAUFEN;
 	lastModus = MOD_LAUFEN;
-	m_iWunschRichtung = NIX;
 	m_iDir = NIX;
 	((CDMApp*)AfxGetApp())->SetView(this);
 
@@ -138,7 +139,7 @@ void CDMView::ParseClickArrows(CPoint point) {
 		if ((m_Modus == MOD_LAUFEN) && (m_iDir > 0))
 		{
 			UpdateGrafik();
-			SetDirection(m_iDir);
+			m_pGame->RequestMove(m_iDir);
 		}
 	}
 }
@@ -977,7 +978,7 @@ void CDMView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 				if (m_iDir > 0)
 				{
 					UpdateGrafik();
-					SetDirection(m_iDir); // noch nicht laufen, nur anmelden
+					m_pGame->RequestMove(m_iDir); // noch nicht laufen, nur anmelden
 				}
 				else if (grpHelden->GetModus() == BACKPACK) {
 					UpdateGrafik();
@@ -1135,53 +1136,24 @@ void CDMView::UpdateGrafik()
 
 void CDMView::OnTimer(UINT nIDEvent)
 {
-	CDMDoc* pDoc = GetDocument();
-
 	if (!m_bPause) {
-		CGrpHeld* pGrpHeld = m_pRaumView->GetHeroes();
-		if (!pGrpHeld->isAlive()) {
-			// todo alle tot.
-		}
-		CField* pField = m_pRaumView->GetMap()->GetField(pGrpHeld->GetVector());
-		if (pGrpHeld->AsleepAndAttacked())
-		{
+		TickEvents events = m_pGame->Tick(m_iDir > NIX);
+		m_iDir = NIX;
+
+		if (events.wokeUp) {
 			Awake();
 		}
-		if (pGrpHeld->Altern()) {
+		CDMDoc* pDoc = GetDocument();
+		if (events.championHurt) {
 			std::string fileName = "C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-ChampionWounded";
 			fileName.push_back(49 + (rand() % 4));
 			pDoc->PlayDMSound(fileName + ".mp3");
 		}
-		for (int i = 1; i < 5; i++)
-		{
-			CHeld* pHeld = pGrpHeld->GetHero(i);
-			if (pHeld && !pHeld->isAlive() && pHeld->GetItemCarrying(30))
-			{
-				for (int id = 0; id < 31; id++) {
-					CItem* item = pHeld->GetItemCarrying(id);
-					if (item) {
-						pHeld->RemoveItemCarrying(id);
-						pField->PutItem(item, pHeld->HoleSubPosition());
-					}
-				}
-			}
+		if (events.hitWall) {
+			pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-RunningIntoAWall.mp3");
 		}
-
-		if (pGrpHeld->GetNumberOfHeroes() > 0) {
-			m_pRaumView->MoveAnythingNearby();
-			m_pRaumView->TriggerActuatorsNearby();
-		}
-
-		if (m_iDir > NIX)
-		{
-			Walk();
-			m_iDir = NIX;
-		}
-		UpdateGrafik();
 	}
-	else {
-		UpdateGrafik();
-	}
+	UpdateGrafik();
 
 	CView::OnTimer(nIDEvent);
 }
@@ -1273,73 +1245,8 @@ void CDMView::Awake() {
 }
 
 
-void CDMView::Walk()
-{
-	VEKTOR posTarget, posFrom, posFinal;
-	CGrpHeld* pGrpHeroes = m_pRaumView->GetHeroes();
-	CDMDoc* pDoc = (CDMDoc*)GetDocument();
-	boolean collision = false;
-	posFrom = pGrpHeroes->GetVector();
-	bool bLaufbereit = m_pRaumView->GetHeroes()->Laufbereit();
-
-	switch (m_iWunschRichtung)
-	{
-	case LINKS_DREHEN:
-	case RECHTS_DREHEN:
-		if (bLaufbereit)
-		{
-			m_pRaumView->TriggerMoveAnimation();
-			if (m_pRaumView->OnStairs()) {
-				// auf Treppe drehen = Treppe nutzen!
-				posFinal = m_pRaumView->GrpHeroWalkTo(posFrom, collision);
-				pGrpHeroes->Laufen(posFinal, false);
-			}
-			else {
-				if (m_iWunschRichtung == LINKS_DREHEN)
-					pGrpHeroes->DrehenRelativ(LINKS);
-				else
-					pGrpHeroes->DrehenRelativ(RECHTS);
-				pGrpHeroes->ChangeCompass();
-			}
-		}
-		break;
-	case LINKS_STRAFE:
-	case RUECKWAERTS:
-	case RECHTS_STRAFE:
-	case VORWAERTS:
-		if (bLaufbereit)
-		{
-			if (m_pRaumView->OnStairs() && m_iWunschRichtung == RUECKWAERTS) {
-				// Sonderregel: Treppe rückwärts läuft nicht gegen die Wand hinter der Gruppe, sondern rauf/runter
-				posFinal = m_pRaumView->GrpHeroWalkTo(posFrom, collision);
-				m_pRaumView->TriggerMoveAnimation();
-				pGrpHeroes->Laufen(posFinal, false);
-			}
-			else {
-				posTarget = CHelpfulValues::GetNextFieldKoord(m_iWunschRichtung, pGrpHeroes->GetDirection(), 1, pGrpHeroes->GetVector());
-				posFinal = m_pRaumView->GrpHeroWalkTo(posTarget, collision);
-				if (collision)
-				{
-					pGrpHeroes->Kollision(m_iWunschRichtung);
-					pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-RunningIntoAWall.mp3");
-				}
-				else if (posFinal.x != posFrom.x || posFinal.y != posFrom.y || posFinal.z != posFrom.z)
-				{
-					m_pRaumView->TriggerMoveAnimation();
-					pGrpHeroes->Laufen(posFinal, false);
-				}
-			}
-		}
-		break;
-	}
-	m_iWunschRichtung = NIX;
-}
 
 
-void CDMView::SetDirection(DIRECTION iRichtung)
-{
-	m_iWunschRichtung = iRichtung;
-}
 
 int CDMView::GetDataId(CItem* item) {
 	if (item->getItemType() == CItem::ItemType::WeaponItem)
