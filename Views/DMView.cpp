@@ -1149,6 +1149,10 @@ void CDMView::OnTimer(UINT nIDEvent)
 			fileName.push_back(49 + (rand() % 4));
 			pDoc->PlayDMSound(fileName + ".mp3");
 		}
+		for (Sound sound : events.sounds) {
+			const char* name = sound == Sound::ExplodingFireball ? "ExplodingFireball" : "ExplodingSpell";
+			pDoc->PlayDMSound(std::string("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-") + name + ".mp3");
+		}
 		if (events.hitWall) {
 			pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-RunningIntoAWall.mp3");
 		}

@@ -23,7 +23,7 @@ TickEvents CGame::Tick(bool executeMove)
 	DropInventoryOfDeadHeroes(heroes, field);
 
 	if (heroes->GetNumberOfHeroes() > 0) {
-		m_world.MoveAnythingNearby();
+		MoveAnythingNearby(events);
 		m_world.TriggerActuatorsNearby();
 	}
 

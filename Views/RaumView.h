@@ -52,8 +52,14 @@ protected:
 	// Implementation
 public:
 	void OnTrigger();
-	void MoveAnythingNearby() override;
 	void TriggerActuatorsNearby() override;
+	void FallingHeroes(VEKTOR pos) override;
+	void TeleportAll(VEKTOR heroPos) override;
+	void MoveMonsters(VEKTOR heroPos) override;
+	void MoveDoors(VEKTOR position) override;
+	void PrepareMoveObjects(VEKTOR heroPos) override;
+	void CheckFlyingItemCollisions(VEKTOR pos) override;
+	void MoveItems(VEKTOR heroPos) override;
 
 	void InitDungeon(CDMDoc* pDoc, CDC* pDC, CPictures* pPictures); // TODO: pDOC & pDC private merken
 	VEKTOR GrpHeroWalkTo(VEKTOR to, boolean& collision) override;
@@ -73,8 +79,8 @@ public:
 	bool OnStairs() override;
 	CSize GetSizeOfFrontDeco(CField* pfield, COMPASS_DIRECTION dir);
 
-	CField* ChangeFieldWithTeleporter(CField*& pField, SUBPOS_ABSOLUTE& subPos, COMPASS_DIRECTION& direction);
-	CField* ChangeFieldWithStairs(CField* pField, CMovingObject* pItem, SUBPOS_ABSOLUTE& subPos);
+	CField* ChangeFieldWithTeleporter(CField*& pField, SUBPOS_ABSOLUTE& subPos, COMPASS_DIRECTION& direction) override;
+	CField* ChangeFieldWithStairs(CField* pField, CMovingObject* pItem, SUBPOS_ABSOLUTE& subPos) override;
 
 protected:
 	bool m_bMirror;
@@ -117,15 +123,6 @@ protected:
 private:
 	int wallXFactor[5];
 	CHelpfulValues* m_values;
-	void FallingHeroes(VEKTOR pos);
-	void TeleportAll(VEKTOR heroPos);
-	void MoveMonsters(VEKTOR heroPos);
-	void MoveDoors(VEKTOR position);
-	void PrepareMoveObjects(VEKTOR heroPos);
-	void MoveItems(VEKTOR heroPos);
-	void MoveMagicMissiles(VEKTOR heroPos, SUBPOS_ABSOLUTE pos);
-	bool MoveMagicMissile(VEKTOR heroPos, SUBPOS_ABSOLUTE posAbs, CMagicMissile* topMissile);
-	void CheckFlyingItemCollisions(VEKTOR pos);
 	void CheckOtherDelays(VEKTOR fieldPos);
 	void TriggerPassiveActuators(VEKTOR fieldPos, VEKTOR heroPos);
 	void TriggerPassiveActuator(VEKTOR heroPos, CField* field, CActuator* actuator);

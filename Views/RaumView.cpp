@@ -398,7 +398,7 @@ void CRaumView::DrawWall(CDC* pDC, CDC* cdc, int xxx, int ebene, COMPASS_DIRECTI
 			if (bmpDecoFront && centerFrontWall.x > 0 && centerFrontWall.y > 0) {
 
 				int decoPosX = posWall.x + centerFrontWall.x - (int)(bmpDecoInfo.bmWidth * faktor);
-				int decoPosY = posWall.y + centerFrontWall.y - (int)(bmpDecoInfo.bmHeight * faktor); 
+				int decoPosY = posWall.y + centerFrontWall.y - (int)(bmpDecoInfo.bmHeight * faktor);
 				isBigContainer = ((graphicTypeFront == SquareAlcove ||
 					graphicTypeFront == ArchedAlcove ||
 					graphicTypeFront == ViAltar ||
@@ -640,7 +640,7 @@ void CRaumView::DrawOneOfPile(CDC* pDC, CDC* cdc, int xxx, int ebene, SUBPOS_ABS
 		bmp = m_pItem3DPic->GetClothBitmap(((CCloth*)item)->GetType(), item->IsFlying());
 	}
 	else if (typ == CItem::ItemType::PotionItem) {
-		bmp = m_pItem3DPic->GetPotionBitmap((CPotionAttributes::PotionType)((CPotion*)item)->GetType()); 
+		bmp = m_pItem3DPic->GetPotionBitmap((CPotionAttributes::PotionType)((CPotion*)item)->GetType());
 	}
 	else if (typ == CItem::ItemType::ScrollItem) {
 		bmp = m_pItem3DPic->GetScrollBitmap();
@@ -748,7 +748,7 @@ void CRaumView::DrawInArea(int x, int y, int w, int h, double faktor, CDC* pDC, 
 
 	if (reducedWidth > 0)
 	{
-		int w_opt = (int)(w - zuvielrechts / ( 2 * faktor));
+		int w_opt = (int)(w - zuvielrechts / (2 * faktor));
 		if (vInvers) {
 			// todo inverses Bild! Obsolet?
 			pDC->TransparentBlt(x, y,
@@ -1022,7 +1022,7 @@ void CRaumView::MoveMonsters(VEKTOR monsterPos) {
 		}
 		else {
 			CMonsterConst mc = m_pMonsterInfos->GetMonsterInfo(pGrpMon->GetType());
-			
+
 			CPit* pit = field->HolePit();
 			if (pit && pit->GetState() == CPit::Opened && !mc.levitate) {
 				monsterPos = MoveDown(monsterPos);
@@ -1095,161 +1095,6 @@ void CRaumView::PrepareMoveObjects(VEKTOR heroPos) {
 				magicMissile->ResethasMoved();
 		}
 	}
-}
-
-void CRaumView::MoveMagicMissiles(VEKTOR position, SUBPOS_ABSOLUTE posAbs) {
-	CField* field = m_pMap->GetField(position);
-	std::deque<CMagicMissile*> magicMissiles = field->GetMagicMissile(posAbs);
-	if (!magicMissiles.empty()) {
-		for (CMagicMissile* magicMissile : magicMissiles)
-		{
-			if (!MoveMagicMissile(position, posAbs, magicMissile))
-			{
-				for (std::deque<CMagicMissile*>::iterator it = magicMissiles.begin(); it != magicMissiles.end(); ) {
-					if (*it == magicMissile) {
-						magicMissiles.erase(it);
-						return; // todo nicht ganz sauber
-					}
-					++it;
-
-				}
-
-			}
-		}
-	}
-}
-
-bool CRaumView::MoveMagicMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* topMissile) {
-	CField* field = m_pMap->GetField(position);
-	CGrpHeld* pGrpHeld = m_pMap->GetHeroes();
-	CGrpMonster* pGroupMonster = field->GetMonsterGroup();
-	VEKTOR posHero = pGrpHeld->GetVector();
-	CHeld* pHero = pGrpHeld->GetHeroBySubPos(posAbs);
-	boolean hitsPlayer = (!pHero == NULL) && CHelpfulValues::VectorEqual(position, posHero) && (!CHelpfulValues::VectorEqual(topMissile->GetOrigin(), posHero));
-	CMonster* pHittedMonster = pGroupMonster ? pGroupMonster->GetMonsterByAbsSubPos(posAbs) : NULL;
-	COMPASS_DIRECTION topMissileDir = topMissile->GetDirection();
-	CField* newField  = field;
-	CDoor* pDoor = NULL;
-	// if (!topMissile->HasMovedThisTick()) {
-
-	SUBPOS_ABSOLUTE newPos = CHelpfulValues::FindNextSubposWithoutFieldChange(posAbs, topMissile->m_flyForce);
-	if (topMissile->IsExploding() && newPos == posAbs) {
-		// schon explodiert - Gift & Staubwolke
-		if (topMissile->GetType() == CMagicMissile::MagicMissileType::Poison || topMissile->GetType() == CMagicMissile::MagicMissileType::Dust) {
-			// Gift- und Staubwolke verschwinden langsam
-			if (topMissile->GetStrength() > 1) {
-				topMissile->DecreaseStrength();
-				return true;
-			}
-			else {
-				field->TakeMissile(posAbs, topMissile); // out of energy, gone
-				delete topMissile;
-				return false;
-			}
-		}
-		else {
-			if ((hitsPlayer || pHittedMonster) &&
-				(topMissile->GetType() == CMagicMissile::MagicMissileType::PoisonBlob ||
-					topMissile->GetType() == CMagicMissile::MagicMissileType::Fireball ||
-					topMissile->GetType() == CMagicMissile::MagicMissileType::Lightning))
-			{
-				if (topMissile->GetType() == CMagicMissile::MagicMissileType::PoisonBlob)
-				{
-					m_pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-ExplodingSpell.mp3");
-					if (hitsPlayer)
-					{
-						pHero->AddDmg(topMissile->GetStrength() * 6);
-						pHero->AddPoison(topMissile->GetStrength());
-					}
-					else {
-						pHittedMonster->AddDmg(topMissile->GetStrength() * 6);
-						pHittedMonster->AddPoison(topMissile->GetStrength());
-					}
-				}
-				else {
-					m_pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-ExplodingFireball.mp3");
-					if (hitsPlayer)
-					{
-						pGrpHeld->DoDamage(topMissile->GetStrength() * 10, 0, position, true);
-					}
-					else {
-						pGroupMonster->DoDamage(topMissile->GetStrength() * (rand() % 6 + 1), 0, position, true);
-					}
-				}
-			}
-			delete field->TakeMissile(posAbs, topMissile);
-			return true;
-		}
-	}
-	else if (newPos == OUTSIDE) {
-		// Feld verlassen
-		newField = m_pMap->GetField(position.x + sign(topMissile->m_flyForce.x), position.y + sign(topMissile->m_flyForce.y), position.z);
-
-		if (!newField->BlockedToWalk() && !hitsPlayer && !pHittedMonster) {
-			// weiterfliegen, keine Kollision
-			field->TakeMissile(posAbs, topMissile);
-			newField = ChangeFieldWithTeleporter(newField, posAbs, topMissileDir);
-			topMissile->SetDirection(topMissileDir);
-			newField = ChangeFieldWithStairs(newField, topMissile, posAbs);
-			// westlich von west ist ost => anders rum subpos suchen
-			newPos = CHelpfulValues::FindNextSubposWithoutFieldChange(posAbs, VEKTOR{ -topMissile->m_flyForce.x, -topMissile->m_flyForce.y, 0 });
-
-			newField->CastMissile(topMissile, newPos);
-			topMissile->SetDone();
-			return true;
-		}
-		pDoor = newField->HoleDoor();
-		if (pDoor && !newField->BlockedToWalk()) {
-			// Bei Tür noch bewegen, und dann Bumm - Bei Wand sofort.
-			field->TakeMissile(posAbs, topMissile);
-			topMissile->SetDirection(topMissileDir);
-			newPos = CHelpfulValues::FindNextSubposWithoutFieldChange(posAbs, VEKTOR{ -topMissile->m_flyForce.x, -topMissile->m_flyForce.y, 0 });
-			newField->CastMissile(topMissile, newPos);
-		}
-	}
-		
-	if (pHittedMonster || hitsPlayer || newField->BlockedToWalk()) {
-		// Missile hits something!
-
-		topMissile->Explode();
-		if (topMissile->GetType() == CMagicMissile::Fireball || topMissile->GetType() == CMagicMissile::Lightning)
-		{
-			m_pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-ExplodingFireball.mp3");
-			if (CHelpfulValues::VectorEqual(position, posHero)) {
-				pGrpHeld->DoDamage(topMissile->GetStrength() * 10, 0, position, true);
-			}
-			else if (pGroupMonster) {
-				pGroupMonster->DoDamage(topMissile->GetStrength() * (rand() % 6 + 1), 0, position, true);
-			}
-		}
-		else if (topMissile->GetType() == CMagicMissile::Poison || topMissile->GetType() == CMagicMissile::PoisonBlob || topMissile->GetType() == CMagicMissile::AntiMagic || topMissile->GetType() == CMagicMissile::OpenDoor) {
-			m_pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-ExplodingSpell.mp3");
-		}
-		topMissile->SetDone();
-		if (pDoor) {
-			if ((topMissile->GetType() == CMagicMissile::Fireball || topMissile->GetType() == CMagicMissile::Lightning) && pDoor->destroyedByFireball()) {
-				pDoor->SetState(CDoor::DESTROYED);
-			}
-			if (topMissile->GetType() == CMagicMissile::OpenDoor && pDoor->hasButton() && pDoor->getState() == CDoor::CLOSED)
-			{
-				pDoor->Toggle();
-			}
-		}
-	}
-	else {
-		field->TakeMissile(posAbs, topMissile);
-		if (topMissile->IsFlying()) {
-			topMissile->ReduceSpeed();
-			field->CastMissile(topMissile, newPos);
-			return true; 
-		}
-		else {
-			delete topMissile;
-			return false;
-		}
-	}
-	//}
-	return true; 
 }
 
 void CRaumView::CheckFlyingItemCollisions(VEKTOR heroPos) {
@@ -1367,7 +1212,7 @@ void CRaumView::MoveItems(VEKTOR itemPos) {
 									pMissile = new CMagicMissile(missileType, pPotion->GetAttributes().power, pItem->m_flyForce);
 									pMissile->Explode();
 									field->CastMissile(pMissile, posAbs);
-								
+
 									if (pMissile->GetType() == CMagicMissile::Fireball || pMissile->GetType() == CMagicMissile::Lightning)
 									{
 										CGrpHeld* pGrpHeld = m_pMap->GetHeroes();
@@ -1386,7 +1231,7 @@ void CRaumView::MoveItems(VEKTOR itemPos) {
 									delete pItem;
 								}
 							}
-							
+
 						}
 					}
 					else {
@@ -1475,27 +1320,6 @@ CField* CRaumView::ChangeFieldWithStairs(CField* pField, CMovingObject* pItem, S
 	return pField;
 }
 
-
-void CRaumView::MoveAnythingNearby() {
-	VEKTOR held = m_pMap->GetHeroes()->GetVector();
-	FallingHeroes(held);
-	for (int i = max(held.x - 4, 0); i < min(held.x + 4, m_pMap->GetMaxWidth(held.z)); i++) {
-		for (int j = max(held.y - 4, 0); j < min(held.y + 4, m_pMap->GetMaxHeight(held.z)); j++) {
-			VEKTOR pos = { i, j, held.z };
-			TeleportAll(pos);
-			MoveMonsters(pos);
-			MoveDoors(pos);
-			PrepareMoveObjects(pos);
-			CheckFlyingItemCollisions(pos);
-			// CheckMissileCollisions(pos);
-			for (int s = 0; s < 4; s++) {
-				SUBPOS_ABSOLUTE posAbs = (SUBPOS_ABSOLUTE)s;
-				MoveMagicMissiles(pos, posAbs);
-			}
-			MoveItems(pos); // after MoveMissilea => bomb is transforming to missile, should not disappear instantly
-		}
-	}
-}
 
 void CRaumView::TriggerPassiveActuators(VEKTOR fieldPos, VEKTOR heroPos) {
 	CField* field = m_pMap->GetField(fieldPos);
