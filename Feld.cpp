@@ -17,7 +17,6 @@
 #include "Items\Container.h"
 #include "Items\Cloth.h"
 #include "Items\Scroll.h"
-#include "Items\CActuator.h"
 #include "Items\Text.h"
 #include "Items\MagicMissile.h"
 #include "CalculationHelper\CHelpfulValues.h"
