@@ -10,6 +10,7 @@
 #endif // _MSC_VER >= 1000
 
 #include <deque>
+#include <memory>
 #include "..\Items\MagicMissile.h"
 
 
@@ -29,21 +30,21 @@ protected: // create from serialization only
 	CDMView();
 	DECLARE_DYNCREATE(CDMView)
 
-// Attributes
+	// Attributes
 public:
 
 	CDMDoc* GetDocument();
 
-// Operations
+	// Operations
 public:
 
-// Overrides
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CDMView)
-	public:
+	// Overrides
+		// ClassWizard generated virtual function overrides
+		//{{AFX_VIRTUAL(CDMView)
+public:
 	virtual void OnDraw(CDC* pDC);  // overridden to draw this view
 	virtual BOOL PreCreateWindow(CREATESTRUCT& cs);
-	protected:
+protected:
 	//}}AFX_VIRTUAL
 
 // Implementation
@@ -59,13 +60,19 @@ public:
 	virtual void Dump(CDumpContext& dc) const;
 #endif
 
-// Generated message map functions
+	// Generated message map functions
 private:
 	DIRECTION m_iDir;
 	CPictures* m_pPictures;
 	CZauberView* m_pZauberView;
 	CGroupView* m_pGroupView;
 	CRaumView* m_pRaumView;
+
+	std::unique_ptr<CClientDC> m_pResourceDC;
+	HCURSOR m_hItemCursor = NULL;
+	CItem* m_pCursorItem = NULL; // nur zum Vergleichen, nie dereferenzieren
+	CBitmap* m_pCursorSheet = NULL;
+	CPoint m_cursorKoord = CPoint(-1, -1);
 
 	void UpdateGrafik();
 	void HeldenGrafikZeichnen(CGrpHeld* pGrpHeld, CDC* pDC, CPictures* pPictures);
@@ -86,6 +93,8 @@ private:
 	afx_msg void OnTimer(UINT nIDEvent);
 	afx_msg void OnRButtonDown(UINT nFlags, CPoint point);
 	afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
+	afx_msg BOOL OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message);
+	afx_msg void OnDestroy();
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
 
@@ -100,7 +109,7 @@ private:
 	bool ParseClickPortraitHands(CPoint point, bool backpackMode);
 	void ParseClickFloor(CPoint point);
 	void ParseClickAir(CPoint point);
-	bool ParseClickActuator(CPoint point, std::deque<CActuator*> &actuators, COMPASS_DIRECTION dir, CSize size);
+	bool ParseClickActuator(CPoint point, std::deque<CActuator*>& actuators, COMPASS_DIRECTION dir, CSize size);
 	void ParseClickDoorButton(CPoint point, CField* FeldVorHeld);
 	bool ParseClickFountain(CGrpHeld* grpHelden);
 	// void ParseClickMirror(CPoint point, CField* FeldVorHeld);
@@ -121,7 +130,9 @@ private:
 
 #ifndef _DEBUG  // debug version in DMView.cpp
 inline CDMDoc* CDMView::GetDocument()
-   { return (CDMDoc*)m_pDocument; }
+{
+	return (CDMDoc*)m_pDocument;
+}
 #endif
 
 /////////////////////////////////////////////////////////////////////////////

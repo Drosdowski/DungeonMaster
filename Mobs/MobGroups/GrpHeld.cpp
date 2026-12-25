@@ -194,7 +194,7 @@ bool CGrpHeld::Altern()
 		CHeld* pHeld = (CHeld*)m_pMember[i];
 		if (pHeld)
 		{
-			didHurt = didHurt || pHeld->Altern();
+			didHurt = pHeld->Altern() || didHurt;
 		}
 	}
 	if (m_iPhaseDelay <= 0)

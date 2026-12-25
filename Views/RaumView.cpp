@@ -1227,7 +1227,7 @@ bool CRaumView::MoveMagicMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagic
 		}
 		topMissile->SetDone();
 		if (pDoor) {
-			if (topMissile->GetType() == CMagicMissile::Fireball || topMissile->GetType() == CMagicMissile::Lightning && pDoor->destroyedByFireball()) {
+			if ((topMissile->GetType() == CMagicMissile::Fireball || topMissile->GetType() == CMagicMissile::Lightning) && pDoor->destroyedByFireball()) {
 				pDoor->SetState(CDoor::DESTROYED);
 			}
 			if (topMissile->GetType() == CMagicMissile::OpenDoor && pDoor->hasButton() && pDoor->getState() == CDoor::CLOSED)

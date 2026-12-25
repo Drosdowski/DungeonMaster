@@ -26,14 +26,14 @@
 #include FT_FREETYPE_H
 
 CPictures::CPictures(CDC* pDC) : CBasePictures(pDC)
-{	
+{
 	InitBitmaps();
 	m_pItemPic = new CItemPic(pDC);
 	m_pDMFont = new CDMFont(pDC);
 	m_pChampionPortraits = new CChampionPortrait(pDC);
 }
 
-CPictures::~CPictures() 
+CPictures::~CPictures()
 {
 	delete m_pBmpHintergrund;
 	delete m_pBmpInversePfeile;
@@ -43,8 +43,8 @@ CPictures::~CPictures()
 		delete m_pWizardTabs[i];
 		delete m_pRunes[i];
 		if (i < 3) {
-			delete m_pDamageReceived[i-1];
-			delete m_pInterface[i-1];
+			delete m_pDamageReceived[i - 1];
+			delete m_pInterface[i - 1];
 		}
 	}
 	delete m_pActionInactive;
@@ -87,23 +87,27 @@ void CPictures::InitBitmaps()
 	LoadPic(m_pOpenChest, IDB_OPEN_CHEST);
 }
 
+void CPictures::GetIconSource(CItem* pItem, CBitmap*& sheet, CPoint& koord) {
+	sheet = m_pItemPic->GetBitmapSheet(pItem);
+	koord = m_pItemPic->GetSheetKoords(pItem, false);
+}
+
 CBitmap* CPictures::GetIconBitmap(CDC* pDC, CItem* pItem) {
 	CDC iconDC;
 	CDC sheetDC;
 	iconDC.CreateCompatibleDC(pDC);
 	sheetDC.CreateCompatibleDC(pDC);
-	
+
 	CBitmap* bmpSheet = m_pItemPic->GetBitmapSheet(pItem);
 	CBitmap* bmpIcon = new CBitmap();
 	bmpIcon->CreateCompatibleBitmap(pDC, 32, 32);
 
 	CPoint p = m_pItemPic->GetSheetKoords(pItem, false);
-	sheetDC.SelectObject(bmpSheet);
-	iconDC.SelectObject(bmpIcon);
+	CBitmap* oldSheet = sheetDC.SelectObject(bmpSheet);
+	CBitmap* oldIcon = iconDC.SelectObject(bmpIcon);
 	iconDC.StretchBlt(0, 0, 32, 32, &sheetDC, p.x, p.y, 16, 16, SRCCOPY);
-
-	DeleteObject(iconDC);
-	DeleteObject(sheetDC);
+	sheetDC.SelectObject(oldSheet);
+	iconDC.SelectObject(oldIcon);
 	return bmpIcon;
 }
 
@@ -132,9 +136,9 @@ void CPictures::DrawSymbol(CDC* pDC, int heldIndex, SUBPOS relPos)
 void CPictures::DrawHand(CDC* pDC, CHeld* pHeld, int handId) {
 	CDC tmpdc;
 	tmpdc.CreateCompatibleDC(pDC);
-	
+
 	CItem* itemInThisHand = pHeld->GetItemCarrying(handId);
-	
+
 	tmpdc.SelectObject(m_pBmpRuck);
 	pDC->BitBlt((pHeld->getIndex() - 1) * 138 + 5 + 40 * handId, 16, 37, 37, &tmpdc, 5 + 40 * handId, 16, SRCCOPY);
 
@@ -227,9 +231,9 @@ void CPictures::DrawItemInfo(CDC* pDC, CItem* item) {
 	tmpdc.SelectObject(m_pItemCircle);
 	pDC->TransparentBlt(210, 170, 64, 54, &tmpdc, 0, 0, 32, 27, TRANS_GRA);
 	CBitmap* bmp = m_pItemPic->GetBitmapSheet(item);
-	CPoint pos = m_pItemPic->GetSheetKoords(item, true); 
+	CPoint pos = m_pItemPic->GetSheetKoords(item, true);
 	tmpdc.SelectObject(bmp);
-	pDC->TransparentBlt(222, 182, 32, 32 , &tmpdc, pos.x, pos.y, 16, 16, TRANS_GRA);
+	pDC->TransparentBlt(222, 182, 32, 32, &tmpdc, pos.x, pos.y, 16, 16, TRANS_GRA);
 
 	// todo Text for item : strength
 	pDC->SetTextColor(SCHWARZ);
@@ -312,7 +316,7 @@ void CPictures::DrawHpStMa(CDC* pDC, CHeld* pHeld)
 	str.Format("%3i/%3i", (int)pHeld->Hp().Aktuell, (int)pHeld->HPMax());
 	DrawFontText(pDC, 96, 284, str, false);
 
-	str.Format("%3i/%3i", (int)(pHeld->St().Aktuell / 10), (int)(pHeld-> STMax()/ 10));
+	str.Format("%3i/%3i", (int)(pHeld->St().Aktuell / 10), (int)(pHeld->STMax() / 10));
 	DrawFontText(pDC, 96, 300, str, false);
 
 	str.Format("%3i/%3i", (int)pHeld->Ma().Aktuell, (int)pHeld->MAMax());
@@ -344,9 +348,9 @@ void CPictures::DrawSkills(CDC* pDC, CHeld* pHeld)
 		if (level > 0)
 		{
 			int xp = (int)(500 * exp2(level - 1));
-			
+
 			strTitel = CHelpfulValues::SkillGrade(xp);
-			strKlasse = CHelpfulValues::SkillClass(i-1);
+			strKlasse = CHelpfulValues::SkillClass(i - 1);
 			strZeile.Format("%s %s", strTitel, strKlasse);
 			// pDC->TextOut(220, 160 + i * 16, strZeile);
 			DrawFontText(pDC, 210, 156 + i * 14, strZeile, false);
@@ -397,7 +401,7 @@ void CPictures::DrawActionAreaChoice(CDC* pDC, CItemInfos* m_pItemInfos, int wea
 	else {
 		numberActions = 0;
 	}
-	
+
 	m_pActionsArea->GetBitmap(&bmpInfo);
 	double partFactor = (numberActions + 1) / 4.0;
 	pDC->TransparentBlt(448, 150, bmpInfo.bmWidth * 2, (int)(bmpInfo.bmHeight * 2 * partFactor), &tmpdc, 0, 0, bmpInfo.bmWidth, (int)(bmpInfo.bmHeight * partFactor), SRCCOPY);
@@ -522,7 +526,7 @@ void CPictures::DrawActiveWeapon(CDC* pDC, CHeld* held, int id) {
 	}
 	else
 	{
-		int x = 466 + 44 * (id - 1);		
+		int x = 466 + 44 * (id - 1);
 		pDC->FillSolidRect(CRect(x, 176, x + 40, 242), HELLBLAU);
 		CBitmap* bmp = m_pItemPic->GetBitmapSheet(itemInThisHand);
 		CPoint pos = m_pItemPic->GetSheetKoords(itemInThisHand, true);
@@ -540,7 +544,7 @@ void CPictures::DrawArrow(CDC* pDC, int index)
 {
 	CDC tmpdc;
 	tmpdc.CreateCompatibleDC(pDC);
- 	tmpdc.SelectObject(m_pBmpPfeile);
+	tmpdc.SelectObject(m_pBmpPfeile);
 	pDC->BitBlt(468, 248, 168, 90, &tmpdc, 0, 0, SRCCOPY);
 
 	tmpdc.SelectObject(m_pBmpInversePfeile);
@@ -575,19 +579,19 @@ void CPictures::DrawWeight(CDC* pDC, CHeld* pHeld) {
 	double dMaxValue = pHeld->MaxLoad();
 
 	CString strZeile;
-	strZeile="LOAD";
+	strZeile = "LOAD";
 	DrawFontText(pDC, 210, 314, strZeile, false);
 
 	strZeile.Format("%1.1f/ %2.1f KG", dCurValue, dMaxValue);
 	int len = strZeile.GetLength();
-	DrawFontText(pDC, 438 - 12*len, 314, strZeile, false);
+	DrawFontText(pDC, 438 - 12 * len, 314, strZeile, false);
 }
 
 void CPictures::DrawItemInfoText(CDC* pDC, CItem* item) {
 	if (item) {
 		pDC->SetTextColor(HELLGRAU);
 		pDC->SetBkColor(SCHWARZ);
-		CString strInfo = GetText(item); 
+		CString strInfo = GetText(item);
 		DrawFontText(pDC, 468, 60, strInfo, false);
 	}
 	else {
@@ -607,7 +611,7 @@ void CPictures::DrawSpecialFont(CDC* pDC, CPoint pos, CString text, int size) {
 		return;
 	}
 
-	FT_Set_Pixel_Sizes(face, 0, size); 
+	FT_Set_Pixel_Sizes(face, 0, size);
 	HDC hDC = pDC->GetSafeHdc();
 	SetTextColor(hDC, WEISS);
 	int x = pos.x;
@@ -703,10 +707,10 @@ CString CPictures::GetText(CItem* item) {
 }
 
 
-CBitmap* CPictures::GetChampions() { 
-	return m_pChampionPortraits->GetChampions(); 
+CBitmap* CPictures::GetChampions() {
+	return m_pChampionPortraits->GetChampions();
 }
 
-CPoint CPictures::GetKoords(int heroId) { 
-	return m_pChampionPortraits->GetKoords(heroId); 
+CPoint CPictures::GetKoords(int heroId) {
+	return m_pChampionPortraits->GetKoords(heroId);
 }

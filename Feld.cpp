@@ -42,7 +42,7 @@ CField::CField(VEKTOR koord, FeldTyp fieldType)
 }
 
 CField::CField(VEKTOR koord, CDoor* pDoor)
-{	
+{
 	InitVars();
 	SetTypeDoor(pDoor);
 	m_posKoord = koord;
@@ -104,26 +104,13 @@ CField::~CField()
 	for (int i = 0; i < 4; i++) {
 		if (m_wallOrnateType[i])
 			delete m_wallOrnateType[i];
-		for (CText* text: m_wallText[i])
+		for (CText* text : m_wallText[i])
 		{
 			delete (CText*)text;
 		}
-	
+
 		for (CItem* item : m_pItem[i]) {
-			if (item->getItemType() == CItem::ItemType::WeaponItem)
-				delete (CWeapon*)item;
-			else if (item->getItemType() == CItem::ItemType::MiscItem)
-				delete (CMiscellaneous*)item;
-			else if (item->getItemType() == CItem::ItemType::ClothItem)
-				delete (CCloth*)item;
-			else if (item->getItemType() == CItem::ItemType::PotionItem)
-				delete (CPotion*)item;
-			else if (item->getItemType() == CItem::ItemType::ScrollItem)
-				delete (CScroll*)item;
-			else if (item->getItemType() == CItem::ItemType::ContainerItem)
-				delete (CContainer*)item;
-			else
-				delete item;
+			delete item;
 		}
 		for (CMagicMissile* missile : m_pMagicMissiles[i]) {
 			if (missile)
@@ -253,7 +240,7 @@ void CField::PutActuator(CActuator* actuator, COMPASS_DIRECTION index) {
 }
 
 // Item von Stapel nehmen - ist dann "in der Hand"
-CItem* CField::TakeItem(SUBPOS_ABSOLUTE subPos) {	
+CItem* CField::TakeItem(SUBPOS_ABSOLUTE subPos) {
 	if (m_pItem[subPos].size() > 0)
 	{
 		CItem* topItem = m_pItem[subPos].back();
@@ -289,7 +276,7 @@ double CField::GetWeight(VEKTOR heroPos) {
 	if (m_posKoord.x == heroPos.x && m_posKoord.y == heroPos.y && m_posKoord.z == heroPos.z) weight = 100; // max
 	for (int i = 0; i < 4; i++) {
 		for (CItem* item : m_pItem[i]) {
-			weight += item->GetWeight(); 
+			weight += item->GetWeight();
 		}
 	}
 
@@ -334,7 +321,7 @@ void CField::RotateActuators(COMPASS_DIRECTION position) {
 }
 
 CText* CField::GetFirstText(int position)
-{ 
+{
 	if (m_wallText[position].size() > 0)
 		return m_wallText[position].back();
 	else

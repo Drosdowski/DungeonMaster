@@ -1581,6 +1581,7 @@ void CDungeonMap::LoadTile(TiXmlElement* tile, int mapIndex) {
 
 }
 
+// TODO: auslagern
 int CDungeonMap::TwoBytes(WERTE values) {
 	return (int)(values.Aktuell * 256 + values.Max);
 }

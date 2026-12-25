@@ -25,7 +25,7 @@ static char THIS_FILE[] = __FILE__;
 /////////////////////////////////////////////////////////////////////////////
 // CHeld
 
-CHeld::CHeld(int iIndex, CChampion* champ, int hp_akt, int st_akt, int ma_akt): CCharacter(true)
+CHeld::CHeld(int iIndex, CChampion* champ, int hp_akt, int st_akt, int ma_akt) : CCharacter(true)
 {
 	m_HP.Max = champ->hp();
 	m_ST.Max = champ->st();
@@ -34,9 +34,9 @@ CHeld::CHeld(int iIndex, CChampion* champ, int hp_akt, int st_akt, int ma_akt): 
 	m_ST.Aktuell = st_akt;
 	m_MA.Aktuell = ma_akt;
 	m_iPoison = 0;
-	
+
 	m_sVitals = champ->GetVitals();
-	
+
 	m_bAktiv = true;
 	m_strName = champ->GetName();
 	m_heroId = champ->GetHeroId();
@@ -95,20 +95,7 @@ CHeld::~CHeld()
 }
 
 void CHeld::DelItem(CItem* pItem) {
-	if (pItem) {
-		if (pItem->getItemType() == CItem::ItemType::WeaponItem)
-			delete (CWeapon*)pItem;
-		else if (pItem->getItemType() == CItem::ItemType::MiscItem)
-			delete (CMiscellaneous*)pItem;
-		else if (pItem->getItemType() == CItem::ItemType::ClothItem)
-			delete (CCloth*)pItem;
-		else if (pItem->getItemType() == CItem::ItemType::PotionItem)
-			delete (CPoint*)pItem;
-		else if (pItem->getItemType() == CItem::ItemType::ScrollItem)
-			delete (CScroll*)pItem;
-		else if (pItem->getItemType() == CItem::ItemType::ContainerItem)
-			delete (CContainer*)pItem;
-	}
+	delete pItem;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -170,7 +157,7 @@ bool CHeld::Altern()
 			WerteTemporaerAendern(0, -4, 0);
 		if (m_ST.Aktuell <= 0)
 		{
-			m_HP.Aktuell = 0;	
+			m_HP.Aktuell = 0;
 		}
 		if (m_delay > 0) {
 			m_delay--;
@@ -199,7 +186,7 @@ int CHeld::CalcDmg(CWeapon* weapon, CAttackConst ac, CMonsterConst mc, int level
 	// https://www.dungeon-master.com/forum/viewtopic.php?t=31345
 	// todo xp gain  --- Mastery = log2(Experience=469)
 	// https://gamefaqs.gamespot.com/snes/588299-dungeon-master/faqs/33244 => Exo Gain! (5e. Actions)
-	
+
 	if (!hitSucessful(ac, mc, levelDif))
 	{
 		return 0;
@@ -267,7 +254,7 @@ int CHeld::ACC_Coeff(int levelDif, int armor) {
 	return levelDif + armor + (rand() % 32);
 }
 
-void CHeld::ReduceWhenOverload(double d6_weapon_weight, double d5_load_coefficient, double &dmg) {
+void CHeld::ReduceWhenOverload(double d6_weapon_weight, double d5_load_coefficient, double& dmg) {
 	double temp_coefficient[2];
 
 	if (d6_weapon_weight <= d5_load_coefficient)
@@ -329,8 +316,8 @@ void CHeld::Trinken(int amount) {
 }
 
 void CHeld::RemoveItemCarrying(int index)
-{ 
-	m_itemCarrying[index] = NULL; 
+{
+	m_itemCarrying[index] = NULL;
 }
 
 CItem* CHeld::SwitchItemAt(int index, CItem* item)
@@ -344,7 +331,8 @@ CItem* CHeld::SwitchItemAt(int index, CItem* item)
 			pScroll->SetOpen(1);
 		else
 			pScroll->SetOpen(0);
-	} else if (item->getItemType() == CItem::ContainerItem) {
+	}
+	else if (item->getItemType() == CItem::ContainerItem) {
 		CContainer* pContainer = (CContainer*)item;
 		if (index == 1)
 			pContainer->SetOpen(true);
@@ -384,7 +372,7 @@ double CHeld::CurLoad() {
 
 int CHeld::Armour() {
 	int ac = 0;
-	for (int i = 0; i < 7; i++)  
+	for (int i = 0; i < 7; i++)
 	{
 		CItem* item = m_itemCarrying[i];
 		if (item && item->getItemType() == CItem::ItemType::ClothItem)
@@ -413,7 +401,7 @@ void CHeld::ChangeCompass() {
 bool CHeld::UseMana(int mana)
 {
 	if (m_MA.Aktuell >= mana)
-	{ 
+	{
 		m_MA.Aktuell -= mana;
 		return true;
 	}
@@ -433,9 +421,9 @@ int CHeld::wizardLevel() {
 	return max(m_wizardLevel.Air, max(m_wizardLevel.Earth, max(m_wizardLevel.Fire, m_wizardLevel.Water)));
 }
 
-CString CHeld::GetSpellForSaveGame() { 
+CString CHeld::GetSpellForSaveGame() {
 	CString text = "";
- 	if (m_spell[1] > 0) { text.AppendFormat("%i", m_spell[1]); }
+	if (m_spell[1] > 0) { text.AppendFormat("%i", m_spell[1]); }
 	if (m_spell[2] > 0) { text.AppendFormat(",%i", m_spell[2]); }
 	if (m_spell[3] > 0) { text.AppendFormat(",%i", m_spell[3]); }
 	if (m_spell[4] > 0) { text.AppendFormat(",%i", m_spell[4]); }
@@ -448,21 +436,21 @@ CString CHeld::GetSkillsForSaveGame() {
 	text.AppendFormat("%i,", m_fightLevel.Parry);
 	text.AppendFormat("%i,", m_fightLevel.Swing);
 	text.AppendFormat("%i,", m_fightLevel.Thrust);
-			    
+
 	text.AppendFormat("%i,", m_ninjaLevel.Fight);
 	text.AppendFormat("%i,", m_ninjaLevel.Shoot);
 	text.AppendFormat("%i,", m_ninjaLevel.Steal);
 	text.AppendFormat("%i,", m_ninjaLevel.Throw);
-			    
+
 	text.AppendFormat("%i,", m_priestLevel.Identify);
 	text.AppendFormat("%i,", m_priestLevel.Heal);
 	text.AppendFormat("%i,", m_priestLevel.Influence);
 	text.AppendFormat("%i,", m_priestLevel.Defend);
-			    
+
 	text.AppendFormat("%i,", m_wizardLevel.Fire);
 	text.AppendFormat("%i,", m_wizardLevel.Air);
 	text.AppendFormat("%i,", m_wizardLevel.Earth);
-	text.AppendFormat("%i",  m_wizardLevel.Water);
+	text.AppendFormat("%i", m_wizardLevel.Water);
 
 	return text;
 }

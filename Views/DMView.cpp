@@ -53,6 +53,8 @@ BEGIN_MESSAGE_MAP(CDMView, CView)
 	ON_WM_TIMER()
 	ON_WM_RBUTTONDOWN()
 	ON_WM_LBUTTONUP()
+	ON_WM_SETCURSOR()
+	ON_WM_DESTROY()
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 
@@ -156,10 +158,7 @@ void CDMView::ParseClickWizardChoice(CPoint point, CGrpHeld* grpHelden) {
 	{
 		if (grpHelden->SetActiveCaster(newWizardId))
 		{
-			CHeld* newWizard = grpHelden->GetHero(newWizardId);
-			CDC* pDC = GetDC(); 
-			ZauberReiterZeichnen(pDC, newWizardId, newWizard->getRuneTableId(), newWizard->getSpell());
-			UpdateGrafik();
+			UpdateGrafik(); // zeichnet auch den Zauberreiter
 		}
 	}
 }
@@ -169,7 +168,7 @@ void CDMView::ParseClickRunes(CPoint point, CGrpHeld* grpHelden) {
 	if (runeId > 0) {
 		const int heroId = grpHelden->GetActiveWizard();
 		CHeld* caster = grpHelden->GetHero(heroId);
-		
+
 		int manaNeeded = CHelpfulValues::ManaCost(caster->getRuneTableId(), runeId, caster->GetPower());
 		if (caster->UseMana(manaNeeded)) {
 			caster->storeRune(runeId);
@@ -197,7 +196,7 @@ void CDMView::ParseClickSpell(CPoint point, CGrpHeld* grpHelden) {
 
 			CItem* itemInLeftHand = pHeld->GetItemCarrying(0);
 			CItem* itemInRightHand = pHeld->GetItemCarrying(1);
-			bool emptyFlaskInLeftHand   = itemInLeftHand && itemInLeftHand->getItemType()  == CItem::PotionItem && ((CPotion*)itemInLeftHand)->GetType() == CPotionAttributes::PotionType::Empty;
+			bool emptyFlaskInLeftHand = itemInLeftHand && itemInLeftHand->getItemType() == CItem::PotionItem && ((CPotion*)itemInLeftHand)->GetType() == CPotionAttributes::PotionType::Empty;
 			bool emptyFlaskInRightHand = itemInRightHand && itemInRightHand->getItemType() == CItem::PotionItem && ((CPotion*)itemInRightHand)->GetType() == CPotionAttributes::PotionType::Empty;
 
 			// Magic Missiles
@@ -259,7 +258,7 @@ void CDMView::ParseClickAction(CPoint point) {
 		grpHelden->ChooseHeroForAction(actionNumber);
 	}
 	else if (actionNumber != 0 && actionPhase == CHOOSE_ACTION) {
-		if (actionNumber == PASS) 
+		if (actionNumber == PASS)
 		{
 			grpHelden->PassAction();
 		}
@@ -379,7 +378,7 @@ void CDMView::ParseClickAir(CPoint point) {
 
 bool CDMView::ParseClickActuator(CPoint point, std::deque<CActuator*>& actuators, COMPASS_DIRECTION dir, CSize size) {
 	CGrpHeld* grpHelden = m_pRaumView->GetHeroes();
-	
+
 	std::deque<CActuator*> actuatorsAtPosition;
 	COMPASS_DIRECTION pos;
 	for (CActuator* actuator : actuators) {
@@ -395,9 +394,9 @@ bool CDMView::ParseClickActuator(CPoint point, std::deque<CActuator*>& actuators
 		{
 			CActuator* currentActuator = actuatorsAtPosition.back();
 			if (!currentActuator->IsActive()) return false;
-			
+
 			CActuator* nextActuator = actuatorsAtPosition.front();
-		
+
 			CActuator::ActuatorType type = currentActuator->GetType();
 			CActuator::ActionTarget actionTarget = currentActuator->GetActionTarget();
 			CItem* itemInHand = grpHelden->GetItemInHand();
@@ -426,7 +425,7 @@ bool CDMView::ParseClickActuator(CPoint point, std::deque<CActuator*>& actuators
 					{
 						grpHelden->EmptyHand();
 						delete (itemInHand);
-						::SystemParametersInfo(SPI_SETCURSORS, 0, 0, SPIF_SENDCHANGE);
+						ChangeMouseCursor();
 					}
 					if (currentActuator->IsOnceOnly()) {
 						currentActuator->Deactivate();
@@ -455,8 +454,8 @@ bool CDMView::ParseClickActuator(CPoint point, std::deque<CActuator*>& actuators
 						}
 						return false;
 					}
-					else if ((data == 0 && nextActuator->GetType() != CActuator::Storage) 
-						  || (data > 0 && matchingItemInHand)){
+					else if ((data == 0 && nextActuator->GetType() != CActuator::Storage)
+						|| (data > 0 && matchingItemInHand)) {
 						FeldVorHeld->PutItem(itemInHand, posActuator);
 						grpHelden->EmptyHand();
 						if (!nextActuator->IsOnceOnly()) {
@@ -465,7 +464,7 @@ bool CDMView::ParseClickActuator(CPoint point, std::deque<CActuator*>& actuators
 						}
 						return false;
 					}
-				}				
+				}
 
 			}
 			else if (type == CActuator::ChampionMirror) {
@@ -482,7 +481,7 @@ bool CDMView::ParseClickActuator(CPoint point, std::deque<CActuator*>& actuators
 				// Alkoven & co
 				if (itemInHand == NULL) {
 					if (itemsInWall.size() > 0) {
-						grpHelden->TakeItemInHand(FeldVorHeld->TakeItem(posActuator)); 
+						grpHelden->TakeItemInHand(FeldVorHeld->TakeItem(posActuator));
 					}
 				}
 				else {
@@ -561,12 +560,12 @@ void CDMView::InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nex
 		if (activeActuator->GetActionType() == CActuator::Clear) {
 			trickwall->Close(0);
 			if (activeActuator->Action() == -1 && (nextActuator == NULL || nextActuator->Action() == -1) && !activeActuator->IsOnceOnly())
-			{ 
+			{
 				trickwall->Open(nextActuator->GetDelay());
 			}
 		}
 		break;
-	case FeldTyp::WALL: 
+	case FeldTyp::WALL:
 		if (activeActuator->GetActionTarget() == CActuator::ActionTarget::Remote) {
 			// switch 1: <actuator index="274" position="1">
 			// switch 2: <actuator index="275" position="3">
@@ -663,7 +662,8 @@ void CDMView::OnLButtonDown(UINT nFlags, CPoint point)
 	GroupMode gMode = grpHelden->GetModus();
 	if (gMode == ASLEEP) {
 		Awake();
-	} else {
+	}
+	else {
 
 		if (m_Modus == MOD_LAUFEN && gMode == DEFAULT)
 		{
@@ -704,7 +704,7 @@ void CDMView::OnLButtonDown(UINT nFlags, CPoint point)
 							// Alkoven & co
 							SUBPOS_ABSOLUTE posAlcove = (SUBPOS_ABSOLUTE)dir;
 							if (itemInHand == NULL) {
-								std::deque<CItem*> itemsInWall = FeldVorHeld-> GetItem(posAlcove);
+								std::deque<CItem*> itemsInWall = FeldVorHeld->GetItem(posAlcove);
 								if (itemsInWall.size() > 0) {
 									grpHelden->TakeItemInHand(FeldVorHeld->TakeItem(posAlcove));
 								}
@@ -786,7 +786,7 @@ void CDMView::ParseClickBackpack(CPoint point) {
 				break;
 			default:
 				break;
-			} 
+			}
 			pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-Swallowing.mp3");
 			att.type = CPotionAttributes::PotionType::Empty;
 			potion->MakePotion(att);
@@ -858,7 +858,7 @@ void CDMView::SwitchContainerItem(CItem* itemInMainHand, int slot, CGrpHeld* grp
 	{
 		newItemInHandToGet = pContainer->SwitchItemAt(slot, itemInMainHand);
 	}
-	else  {
+	else {
 		newItemInHandToGet = pContainer->GetItemCarrying(slot);
 	}
 	grpHelden->EmptyHand();
@@ -1057,10 +1057,10 @@ void CDMView::FrameZeichnen(CDC* pDC) {
 					}
 					else if (pItemMainHand->GetGroup() == CItem::Throwable) {
 						index = ((CMiscellaneous*)pItemMainHand)->GetType(); // TODO all throwable item besides weapon: rock, bombs
-					} 
+					}
 					else if (pItemMainHand->GetGroup() == CItem::Climb) {
 						index = CLIMBINDEX;
-					} 
+					}
 					else {
 						index = -1;
 					}
@@ -1072,7 +1072,7 @@ void CDMView::FrameZeichnen(CDC* pDC) {
 			}
 		}
 		else if (phase == SHOW_DAMAGE) {
-			CHeld* pHeld = pGrpHeroes->GetAttackingHero(); 
+			CHeld* pHeld = pGrpHeroes->GetAttackingHero();
 			if (pHeld)
 			{
 				ActionDamageZeichnen(pDC, pHeld->GetDealingDamage());
@@ -1082,7 +1082,7 @@ void CDMView::FrameZeichnen(CDC* pDC) {
 		int iActiveWizard = pGrpHeroes->GetActiveWizard();
 		if (iActiveWizard > 0)
 		{
-			CHeld* pWizard= pGrpHeroes->GetHero(iActiveWizard);
+			CHeld* pWizard = pGrpHeroes->GetHero(iActiveWizard);
 
 			ZauberReiterZeichnen(pDC, iActiveWizard, pWizard->getRuneTableId(), pWizard->getSpell());
 		}
@@ -1095,17 +1095,14 @@ void CDMView::FrameZeichnen(CDC* pDC) {
 
 void CDMView::UpdateGrafik()
 {
-	RECT r = CZoomBlt::ScreenRect();
-	CDC* pDC = GetDC();
-	CBitmap tmpbmp;
-	//tmpbmp.CreateCompatibleBitmap(pDC, r.right - r.left, r.bottom - r.top);
-	tmpbmp.CreateCompatibleBitmap(pDC, 640, 400);
-	
-	CDC* pDC_ = new CDC();
-	pDC_->CreateCompatibleDC(pDC);
-	pDC_->SelectObject(tmpbmp);
+	CClientDC screenDC(this);
+	CDC memDC;
+	memDC.CreateCompatibleDC(&screenDC);
+	CBitmap backBuffer;
+	backBuffer.CreateCompatibleBitmap(&screenDC, 640, 400);
+	CBitmap* pOldBitmap = memDC.SelectObject(&backBuffer);
 
-	FrameZeichnen(pDC_);
+	FrameZeichnen(&memDC);
 
 	if (!m_bPause)
 	{
@@ -1115,12 +1112,12 @@ void CDMView::UpdateGrafik()
 			if (m_Modus == MOD_LAUFEN) {
 				if (grpHelden->GetModus() == BACKPACK)
 				{
-					m_pPictures->DrawBackback(pDC_, grpHelden);
+					m_pPictures->DrawBackback(&memDC, grpHelden);
 				}
 				else {
-					m_pRaumView->DrawRoom(pDC_);
+					m_pRaumView->DrawRoom(&memDC);
 				}
-			
+
 			}
 
 		}
@@ -1132,9 +1129,8 @@ void CDMView::UpdateGrafik()
 		// Game frozen
 		;
 
-	CZoomBlt::DrawFullStretch(pDC, pDC_, 0, 0, 640, 400, 0, 0, 640, 400);
-	delete pDC_;
-	DeleteObject(tmpbmp);
+	CZoomBlt::DrawFullStretch(&screenDC, &memDC, 0, 0, 640, 400, 0, 0, 640, 400);
+	memDC.SelectObject(pOldBitmap);
 }
 
 void CDMView::OnTimer(UINT nIDEvent)
@@ -1206,31 +1202,67 @@ void CDMView::OnLButtonUp(UINT nFlags, CPoint point)
 
 void CDMView::InitDungeon(CDMDoc* pDoc)
 {
-	CDC* pDC = GetDC();
-	m_pPictures = new CPictures(pDC);
-	m_pRaumView->InitDungeon(pDoc, pDC, m_pPictures);
+	// Die Bildklassen merken sich diesen DC, er muss so lange leben wie das Fenster.
+	m_pResourceDC = std::make_unique<CClientDC>(this);
+	m_pPictures = new CPictures(m_pResourceDC.get());
+	m_pRaumView->InitDungeon(pDoc, m_pResourceDC.get(), m_pPictures);
 	m_pGroupView = new CGroupView(m_pPictures);
 
 }
 
 void CDMView::ChangeMouseCursor() {
-	// todo: hier zu oft drin !!
 	CGrpHeld* heroes = m_pRaumView->GetHeroes();
-	if (heroes) {
-		CItem* item = heroes->GetItemInHand();
-		if (item) {
-			CDC* pDC = GetDC();
-			CBitmap* bmp = m_pPictures->GetIconBitmap(pDC, item); //heroes->GetItemInHand()->GetPicByType(m_pRaumView->Get3DPics());
-			if (bmp) {
-				HBITMAP hBmp = (HBITMAP)bmp->GetSafeHandle();
-				HCURSOR hCursor = CColorCursor::CreateCursorFromBitmap(hBmp, TRANS_GRA, 16, 16);
-				SetSystemCursor(hCursor, OCR_NORMAL);
-				delete bmp;
-				return;
-			}
+	CItem* item = heroes ? heroes->GetItemInHand() : NULL;
+
+	CBitmap* sheet = NULL;
+	CPoint koord(-1, -1);
+	if (item) {
+		m_pPictures->GetIconSource(item, sheet, koord);
+	}
+	// nur neu bauen, wenn sich Item oder Symbol geändert hat
+	if (item == m_pCursorItem && sheet == m_pCursorSheet && koord == m_cursorKoord) return;
+	m_pCursorItem = item;
+	m_pCursorSheet = sheet;
+	m_cursorKoord = koord;
+
+	HCURSOR hOld = m_hItemCursor;
+	m_hItemCursor = NULL;
+	if (item) {
+		CClientDC dc(this);
+		CBitmap* bmp = m_pPictures->GetIconBitmap(&dc, item);
+		if (bmp) {
+			m_hItemCursor = CColorCursor::CreateCursorFromBitmap((HBITMAP)bmp->GetSafeHandle(), TRANS_GRA, 16, 16);
+			delete bmp;
 		}
 	}
-	::SystemParametersInfo(SPI_SETCURSORS, 0, 0, SPIF_SENDCHANGE);
+
+	// sofort umschalten, falls die Maus gerade über unserem Fenster steht
+	CPoint mouse;
+	::GetCursorPos(&mouse);
+	if (::WindowFromPoint(mouse) == m_hWnd) {
+		::SetCursor(m_hItemCursor ? m_hItemCursor : ::LoadCursor(NULL, IDC_ARROW));
+	}
+	if (hOld) ::DestroyCursor(hOld);
+}
+
+BOOL CDMView::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
+{
+	if (nHitTest == HTCLIENT && m_hItemCursor) {
+		::SetCursor(m_hItemCursor);
+		return TRUE;
+	}
+	return CView::OnSetCursor(pWnd, nHitTest, message);
+}
+
+void CDMView::OnDestroy()
+{
+	KillTimer(7);
+	if (m_hItemCursor) {
+		::DestroyCursor(m_hItemCursor);
+		m_hItemCursor = NULL;
+	}
+	m_pResourceDC.reset();
+	CView::OnDestroy();
 }
 
 void CDMView::Awake() {

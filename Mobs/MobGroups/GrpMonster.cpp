@@ -30,7 +30,7 @@ CGrpMonster::CGrpMonster()
 CGrpMonster::CGrpMonster(VEKTOR pos, CCreatureAttributes attributes, int index) {
 	for (int i = 1; i <= 4; i++)
 		m_pMember[i] = NULL;
-	
+
 	for (int i = 1; i <= attributes.count; i++)
 	{
 		InitMonster(i, attributes);
@@ -47,14 +47,7 @@ CGrpMonster::~CGrpMonster()
 {
 	for (CItem* carriedItem : carriedItems)
 	{
-		if (carriedItem->getItemType() == CItem::WeaponItem)
-			delete (CWeapon*)carriedItem;
-		else if (carriedItem->getItemType() == CItem::MiscItem)
-			delete (CMiscellaneous*)carriedItem;
-		else  if (carriedItem->getItemType() == CItem::ClothItem)
-			delete (CCloth*)carriedItem;
-		else  if (carriedItem->getItemType() == CItem::PotionItem)
-			delete (CPotion*)carriedItem;
+		delete carriedItem;
 	}
 }
 
@@ -66,7 +59,7 @@ void CGrpMonster::InitMonster(int nr, CCreatureAttributes attributes)
 	if (m_pMember[nr] == NULL)
 	{
 		m_pMember[nr] = new CMonster(attributes, nr - 1);
-				
+
 		m_grpDirection = COMPASS_DIRECTION::NORTH;
 		SetNewCharOnNextFreePos(nr);
 
@@ -97,9 +90,9 @@ void CGrpMonster::InstantKill() {
 bool CGrpMonster::Altern(CField* field)
 {
 	bool didHurt = false;
-	for (int i=1; i<5; i++)
+	for (int i = 1; i < 5; i++)
 	{
-		CMonster* pMonster= (CMonster*) m_pMember[i];
+		CMonster* pMonster = (CMonster*)m_pMember[i];
 		if (pMonster) {
 			didHurt = didHurt || pMonster->Altern();
 			if (!pMonster->isAlive())
@@ -120,7 +113,7 @@ bool CGrpMonster::Altern(CField* field)
 
 CMonster* CGrpMonster::AttackHero(int monIndex, VEKTOR monsterPos, VEKTOR heroPos) {
 	CMonster* pMonster = (CMonster*)m_pMember[monIndex];
-	if (pMonster && pMonster->ReadyToAttack() == 0) {				
+	if (pMonster && pMonster->ReadyToAttack() == 0) {
 		CMonsterConst mc = pMonster->getInfo();
 
 		if (mc.attack_anyone || pMonster->InFrontOfOpponent(monsterPos, heroPos, emptyNorthRow(), emptyEastRow(), emptySouthRow(), emptyWestRow())) {
@@ -151,7 +144,7 @@ int CGrpMonster::Count() {
 	{
 		CMonster* pMonster = (CMonster*)m_pMember[i];
 		if (pMonster && pMonster->isAlive()) {
-			count ++;
+			count++;
 		}
 	}
 	return count;
@@ -217,7 +210,7 @@ void CGrpMonster::TryToAdvanceToFirstRow(int index, VEKTOR monPos, VEKTOR heroPo
 						TrySetToSubPos(monster, NORTHEAST);
 					}
 				}
-				if (CHelpfulValues::eastOf(monPos, heroPos) ) {
+				if (CHelpfulValues::eastOf(monPos, heroPos)) {
 					if (!TrySetToSubPos(monster, SOUTHEAST)) {
 						TrySetToSubPos(monster, NORTHEAST);
 					}
@@ -294,7 +287,7 @@ bool CGrpMonster::EveryoneReadyToMove() {
 }
 
 
-bool CGrpMonster:: isAlive() {
+bool CGrpMonster::isAlive() {
 	for (int i = 1; i < 5; i++)
 	{
 		CMonster* pMonster = (CMonster*)m_pMember[i];
@@ -335,7 +328,7 @@ CMonster* CGrpMonster::GetMonsterByRelSubPos(SUBPOS pos, COMPASS_DIRECTION richt
 				return pMonster;
 		}
 	}
-	return NULL; 
+	return NULL;
 }
 
 CMonster* CGrpMonster::GetMonsterByAbsSubPos(SUBPOS_ABSOLUTE pos) {
@@ -396,7 +389,7 @@ void CGrpMonster::TurnToHero(VEKTOR heroPos) {
 			pMonster->AttackOrMoveDone();
 		}
 	}
-	
+
 }
 
 void CGrpMonster::CarryItem(CItem* item) {

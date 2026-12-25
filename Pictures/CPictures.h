@@ -12,7 +12,7 @@ class CChampionPortrait;
 class CPictures : CBasePictures
 {
 public:
-	
+
 	CPictures(CDC* pDC);
 	~CPictures();
 
@@ -22,11 +22,12 @@ public:
 	CBitmap* GetWizardTabs(int i) { return m_pWizardTabs[i]; }
 	CBitmap* GetOneHand() { return m_pOneHand; }
 	CBitmap* GetIconBitmap(CDC* pDC, CItem* pMisc);
+	void GetIconSource(CItem* pItem, CBitmap*& sheet, CPoint& koord);
 	CBitmap* GetInterface(int index) { return m_pInterface[index]; }
 	CBitmap* GetDamageReceived(int index) { return m_pDamageReceived[index]; }
 	CBitmap* GetChampions();
 	CPoint GetKoords(int heroId);
-	
+
 	void DrawActionAreaChoice(CDC* pDC, CItemInfos* m_pItemInfos, int weaponIndex);
 	void DrawActionAreaDamage(CDC* pDC, int dmg);
 	void DrawActiveWeapon(CDC* pDC, CHeld* held, int id);
@@ -51,7 +52,7 @@ private:
 	void DrawItemInfo(CDC* pDC, CItem* item);
 	void DrawScroll(CDC* pDC, CScroll* scroll);
 	void DrawContainer(CDC* pDC, CContainer* pContainer);
-	void DrawWeight(CDC* pDC, CHeld* pHeld);	
+	void DrawWeight(CDC* pDC, CHeld* pHeld);
 
 	void DrawText(CDC* pDC, int x, int y, CString text, int h, COLORREF fc, COLORREF bc);
 
