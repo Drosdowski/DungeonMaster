@@ -1086,8 +1086,8 @@ void CRaumView::PrepareMoveObjects(VEKTOR heroPos) {
 		SUBPOS_ABSOLUTE posAbs = (SUBPOS_ABSOLUTE)s;
 		std::deque<CItem*> pile = field->GetItem(posAbs);
 		if (!pile.empty()) {
-			CItem* topItem = pile.back();
-			topItem->ResethasMoved();
+			for (CItem* item : pile)
+				item->ResethasMoved();
 		}
 		std::deque<CMagicMissile*> magicMissiles = field->GetMagicMissile(posAbs);
 		if (!magicMissiles.empty()) {
@@ -1190,6 +1190,7 @@ void CRaumView::MoveItems(VEKTOR itemPos) {
 								newPos = CHelpfulValues::FindNextSubposWithoutFieldChange(posAbs, VEKTOR{ -pItem->m_flyForce.x, -pItem->m_flyForce.y, 0 });
 							else
 								newPos = posAbs;
+							pItem->SetDone(); // im neuen Feld nicht noch einmal bewegen
 							newField->PutItem(pItem, newPos);
 						}
 						else {

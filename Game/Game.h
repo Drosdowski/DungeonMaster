@@ -33,7 +33,7 @@ private:
 	void DropInventoryOfDeadHeroes(CGrpHeld* heroes, CField* field);
 	void Walk(TickEvents& events);
 	void MoveAnythingNearby(TickEvents& events);
-	void MoveMissilesAt(VEKTOR position, SUBPOS_ABSOLUTE posAbs, TickEvents& events);
+	void MoveMissiles(const std::vector<VEKTOR>& area, TickEvents& events);
 	// false: Geschoss wurde gelöscht
 	bool MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* missile, TickEvents& events);
 

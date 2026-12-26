@@ -15,31 +15,53 @@ void CGame::MoveAnythingNearby(TickEvents& events)
 	VEKTOR hero = m_world.GetHeroes()->GetVector();
 	m_world.FallingHeroes(hero);
 	CDungeonMap* map = m_world.GetMap();
+
+	std::vector<VEKTOR> area;
 	for (int i = max(hero.x - 4, 0); i < min(hero.x + 4, map->GetMaxWidth(hero.z)); i++) {
 		for (int j = max(hero.y - 4, 0); j < min(hero.y + 4, map->GetMaxHeight(hero.z)); j++) {
-			VEKTOR pos = { i, j, hero.z };
-			m_world.TeleportAll(pos);
-			m_world.MoveMonsters(pos);
-			m_world.MoveDoors(pos);
-			m_world.PrepareMoveObjects(pos);
-			m_world.CheckFlyingItemCollisions(pos);
-			for (int s = 0; s < 4; s++) {
-				MoveMissilesAt(pos, (SUBPOS_ABSOLUTE)s, events);
-			}
-			m_world.MoveItems(pos); // nach den Geschossen: eine Bombe darf nicht sofort verschwinden
+			area.push_back(VEKTOR{ i, j, hero.z });
 		}
+	}
+
+	for (VEKTOR pos : area) {
+		m_world.TeleportAll(pos);
+		m_world.MoveMonsters(pos);
+		m_world.MoveDoors(pos);
+		m_world.PrepareMoveObjects(pos);
+		m_world.CheckFlyingItemCollisions(pos);
+	}
+
+	MoveMissiles(area, events);
+
+	// nach den Geschossen: eine Bombe darf nicht sofort verschwinden
+	for (VEKTOR pos : area) {
+		m_world.MoveItems(pos);
 	}
 }
 
-void CGame::MoveMissilesAt(VEKTOR position, SUBPOS_ABSOLUTE posAbs, TickEvents& events)
+// Erst alle Geschosse einsammeln, dann jedes genau einmal bewegen. Sonst wird ein
+// Geschoss, das in ein noch nicht besuchtes Feld fliegt, erneut bewegt.
+void CGame::MoveMissiles(const std::vector<VEKTOR>& area, TickEvents& events)
 {
-	CField* field = m_world.GetMap()->GetField(position);
-	// Kopie: MoveMissile verändert die Liste im Feld
-	std::deque<CMagicMissile*> missiles = field->GetMagicMissile(posAbs);
-	for (CMagicMissile* missile : missiles) {
-		if (!MoveMissile(position, posAbs, missile, events)) {
-			return; // wie bisher: Rest erst im nächsten Tick
+	struct Entry
+	{
+		VEKTOR position;
+		SUBPOS_ABSOLUTE subPos;
+		CMagicMissile* missile;
+	};
+	std::vector<Entry> missiles;
+	for (VEKTOR pos : area) {
+		CField* field = m_world.GetMap()->GetField(pos);
+		for (int s = 0; s < 4; s++) {
+			SUBPOS_ABSOLUTE subPos = (SUBPOS_ABSOLUTE)s;
+			for (CMagicMissile* missile : field->GetMagicMissile(subPos)) {
+				missiles.push_back({ pos, subPos, missile });
+			}
 		}
+	}
+
+	for (const Entry& entry : missiles) {
+		MoveMissile(entry.position, entry.subPos, entry.missile, events);
 	}
 }
 
