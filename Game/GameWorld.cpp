@@ -25,8 +25,8 @@ void CGame::MoveAnythingNearby(TickEvents& events)
 
 	for (VEKTOR pos : area) {
 		m_world.TeleportAll(pos);
-		m_world.MoveMonsters(pos);
-		m_world.MoveDoors(pos);
+		MoveMonsters(pos, events);
+		MoveDoors(pos, events);
 		m_world.PrepareMoveObjects(pos);
 		m_world.CheckFlyingItemCollisions(pos);
 	}

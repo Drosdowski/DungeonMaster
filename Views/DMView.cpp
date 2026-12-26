@@ -1053,7 +1053,7 @@ void CDMView::FrameZeichnen(CDC* pDC) {
 				int index;
 				CItem* pItemMainHand = pHeld->GetItemCarrying(1);
 				if (pItemMainHand) {
-					if (pItemMainHand->getItemType() == CItem::Weapon) {
+					if (pItemMainHand->getItemType() == CItem::WeaponItem) {
 						index = ((CWeapon*)pItemMainHand)->GetType();
 					}
 					else if (pItemMainHand->GetGroup() == CItem::Throwable) {
@@ -1134,6 +1134,34 @@ void CDMView::UpdateGrafik()
 	memDC.SelectObject(pOldBitmap);
 }
 
+// Dateiname (ohne Präfix und .mp3) zu einem Sound der Spiellogik
+static const char* SoundName(Sound sound)
+{
+	switch (sound) {
+	case Sound::ExplodingSpell: return "ExplodingSpell";
+	case Sound::ExplodingFireball: return "ExplodingFireball";
+	case Sound::HitWall: return "RunningIntoAWall";
+	case Sound::Door: return "Door";
+	case Sound::AttackGiantScorpion: return "Attack(GiantScorpion)";
+	case Sound::AttackGiggler: return "Attack(Giggler)";
+	case Sound::AttackMagentaWorm: return "Attack(MagentaWorm)";
+	case Sound::AttackMummy: return "Attack(Mummy-Ghost)";
+	case Sound::AttackPainRat: return "Attack(PainRat-RedDragon)";
+	case Sound::AttackRockpile: return "Attack(Rockpile)";
+	case Sound::AttackScreamer: return "Attack(Screamer-Oitu)";
+	case Sound::AttackSkeleton: return "Attack(Skeleton-AnimatedArmour-PartySlash)";
+	case Sound::AttackTrolin: return "Attack(Trolin-StoneGolem)-TouchingWall";
+	case Sound::AttackWaterElemental: return "Attack(WaterElemental)";
+	case Sound::MoveGiantWasp: return "Move(GiantWasp-Couatl)";
+	case Sound::MoveMummy: return "Move(Mummy-Trolin-StoneGolem-Giggler-Vexirk-Demon)";
+	case Sound::MoveRedDragon: return "Move(RedDragon)";
+	case Sound::MoveScreamer: return "Move(Screamer-Rockpile-MagentaWorm-PainRat-Ruster-GiantScorpion-Oitu)";
+	case Sound::MoveSkeleton: return "Move(Skeleton)";
+	case Sound::MoveSwampSlime: return "Move(SwampSlime-WaterElemental)";
+	}
+	return "";
+}
+
 void CDMView::OnTimer(UINT nIDEvent)
 {
 	if (!m_bPause) {
@@ -1150,8 +1178,7 @@ void CDMView::OnTimer(UINT nIDEvent)
 			pDoc->PlayDMSound(fileName + ".mp3");
 		}
 		for (Sound sound : events.sounds) {
-			const char* name = sound == Sound::ExplodingFireball ? "ExplodingFireball" : "ExplodingSpell";
-			pDoc->PlayDMSound(std::string("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-") + name + ".mp3");
+			pDoc->PlayDMSound(std::string("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-") + SoundName(sound) + ".mp3");
 		}
 		if (events.hitWall) {
 			pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-RunningIntoAWall.mp3");

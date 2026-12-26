@@ -53,23 +53,21 @@ protected:
 public:
 	void OnTrigger();
 	void TriggerActuatorsNearby() override;
+	VEKTOR MoveDown(VEKTOR pos) override;
 	void FallingHeroes(VEKTOR pos) override;
 	void TeleportAll(VEKTOR heroPos) override;
-	void MoveMonsters(VEKTOR heroPos) override;
-	void MoveDoors(VEKTOR position) override;
 	void PrepareMoveObjects(VEKTOR heroPos) override;
 	void CheckFlyingItemCollisions(VEKTOR pos) override;
 	void MoveItems(VEKTOR heroPos) override;
 
 	void InitDungeon(CDMDoc* pDoc, CDC* pDC, CPictures* pPictures); // TODO: pDOC & pDC private merken
 	VEKTOR GrpHeroWalkTo(VEKTOR to, boolean& collision) override;
-	VEKTOR GrpMonsterWalkTo(VEKTOR fromPos, VEKTOR toPos, boolean& collision, bool levitate);
 	CGrpMonster* GetMonsterGroup(VEKTOR pos);
 	CDungeonMap* GetMap() override { return m_pMap; }
 	CGrpHeld* GetHeroes() override { return m_pMap->GetHeroes(); }
 	CItemInfos* GetItemInfos() { return m_pItemInfos; }
 	CAttackInfos* GetAttackInfos() { return m_pAttackInfos; }
-	CMonsterInfos* GetMonsterInfos() { return m_pMonsterInfos; }
+	CMonsterInfos* GetMonsterInfos() override { return m_pMonsterInfos; }
 	void TriggerMoveAnimation() override;
 	void DrawRoom(CDC* pDC);
 	void DrawActionAreaChoice(CDC* pDC, int weaponIndex);
@@ -97,7 +95,6 @@ protected:
 	CItem3DPic* m_pItem3DPic;
 	CMagicMissilePic* m_pMagicMissilePic;
 
-	VEKTOR MonsterMoveOrAttack(CGrpMonster* pGrpMon);
 	void DrawPile(CDC* pDC, CDC* cdc, int xx, int ebene, SUBPOS_ABSOLUTE SubPos, COMPASS_DIRECTION heroDir, std::deque<CItem*> pile, bool center);
 	void DrawOneOfPile(CDC* pDC, CDC* cdc, int xx, int ebene, SUBPOS_ABSOLUTE SubPos, COMPASS_DIRECTION heroDir, CItem* item, bool center);
 	void DrawMagicMissile(CDC* pDC, CDC* cdc, int xx, int ebene, SUBPOS_ABSOLUTE SubPos, COMPASS_DIRECTION heroDir, std::deque<CMagicMissile*> magicMissile);
@@ -133,8 +130,6 @@ private:
 	void TriggerTargetActuator(CField* pTargetField, CActuator* actuator, boolean criticalWeightBreached);
 	void TriggerTarget(CField* pTargetField, CActuator* actuator, boolean criticalWeightBreached);
 	void WriteOnWall(CDC* pDC, CPoint pos, CText* text, int ebene);
-	boolean TryToAttack(CGrpMonster* pGrpMon, int index, COMPASS_DIRECTION direction, int range, int power, int absDist);
-	VEKTOR MoveDown(VEKTOR pos);
 	VEKTOR MoveUp(VEKTOR pos);
 };
 
