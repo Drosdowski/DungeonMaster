@@ -1,10 +1,18 @@
 #pragma once
-#include "IWorld.h"
+#include <memory>
 #include <vector>
+#include "..\Items\CActuator.h"
+#include "..\CalculationHelper\CHelpfulValues.h"
 
 class CField;
 class CMagicMissile;
 class CGrpMonster;
+class CGrpHeld;
+class CDungeonMap;
+class CItemInfos;
+class CAttackInfos;
+class CMonsterInfos;
+class CMovingObject;
 
 // Töne, die die Logik anfordert; abgespielt werden sie von der View.
 enum class Sound
@@ -28,40 +36,91 @@ enum class Sound
 	MoveRedDragon,
 	MoveScreamer,
 	MoveSkeleton,
-	MoveSwampSlime
+	MoveSwampSlime,
+	FallingAndDying,
+	Teleporting,
+	BlowHorn,
+	WarCry
 };
 
 // Was in einem Tick passiert ist; Ton, Timer und Grafik bleiben Sache der View.
-struct TickEvents
+struct GameEvents
 {
 	bool wokeUp = false;
 	bool championHurt = false;
 	bool hitWall = false;
+	bool moved = false; // für die Laufanimation
 	std::vector<Sound> sounds; // in der Reihenfolge des Auftretens
 };
 
+// Spielwelt und Spielregeln. Kennt weder Fenster noch Grafik noch Ton.
 class CGame
 {
 public:
-	explicit CGame(IWorld& world) : m_world(world) {}
+	CGame();
+	~CGame();
 
+	void Load();
+
+	CDungeonMap* GetMap() { return m_pMap.get(); }
+	CGrpHeld* GetHeroes();
+	CItemInfos* GetItemInfos() { return m_pItemInfos.get(); }
+	CAttackInfos* GetAttackInfos() { return m_pAttackInfos.get(); }
+	CMonsterInfos* GetMonsterInfos() { return m_pMonsterInfos.get(); }
+
+	// Eingaben
 	void RequestMove(DIRECTION direction) { m_requestedMove = direction; }
-	TickEvents Tick(bool executeMove);
+	GameEvents Tick(bool executeMove);
+	GameEvents DoActionForChosenHero(CGrpHeld* heroes, int actionId);
+	void OnTrigger();
+
+	CField* ChangeFieldWithTeleporter(CField*& field, SUBPOS_ABSOLUTE& subPos, COMPASS_DIRECTION& direction);
+	CField* ChangeFieldWithStairs(CField* field, CMovingObject* object, SUBPOS_ABSOLUTE& subPos);
 
 private:
+	// Tick und Gruppe
 	void DropInventoryOfDeadHeroes(CGrpHeld* heroes, CField* field);
-	void Walk(TickEvents& events);
-	void MoveAnythingNearby(TickEvents& events);
-	void MoveMissiles(const std::vector<VEKTOR>& area, TickEvents& events);
-	// false: Geschoss wurde gelöscht
-	bool MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* missile, TickEvents& events);
+	void Walk(GameEvents& events);
+	void FallingHeroes(VEKTOR heroPos, GameEvents& events);
+	VEKTOR GrpHeroWalkTo(VEKTOR to, boolean& collision);
+	bool OnStairs();
+	VEKTOR MoveDown(VEKTOR pos);
+	VEKTOR MoveUp(VEKTOR pos);
 
-	void MoveMonsters(VEKTOR monsterPos, TickEvents& events);
-	void MoveDoors(VEKTOR position, TickEvents& events);
-	VEKTOR MonsterMoveOrAttack(CGrpMonster* group, TickEvents& events);
-	boolean TryToAttack(CGrpMonster* group, int index, COMPASS_DIRECTION direction, int range, int power, int absDist, TickEvents& events);
+	// Welt
+	void MoveAnythingNearby(GameEvents& events);
+	void MoveMissiles(const std::vector<VEKTOR>& area, GameEvents& events);
+	// false: Geschoss wurde gelöscht
+	bool MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* missile, GameEvents& events);
+	void PrepareMoveObjects(VEKTOR pos);
+	void CheckFlyingItemCollisions(VEKTOR pos);
+	void MoveItems(VEKTOR pos, GameEvents& events);
+
+	// Monster und Türen
+	void MoveMonsters(VEKTOR monsterPos, GameEvents& events);
+	void MoveDoors(VEKTOR position, GameEvents& events);
+	VEKTOR MonsterMoveOrAttack(CGrpMonster* group, GameEvents& events);
+	boolean TryToAttack(CGrpMonster* group, int index, COMPASS_DIRECTION direction, int range, int power, int absDist, GameEvents& events);
 	VEKTOR GrpMonsterWalkTo(VEKTOR fromPos, VEKTOR toPos, boolean& collision, bool levitate);
 
-	IWorld& m_world;
+	// Trigger
+	void TeleportAll(VEKTOR pos, GameEvents& events);
+	void TriggerActuatorsNearby(GameEvents& events);
+	void TriggerPassiveActuators(VEKTOR fieldPos, VEKTOR heroPos, GameEvents& events);
+	void TriggerPassiveActuator(VEKTOR heroPos, CField* field, CActuator* actuator, GameEvents& events);
+	void TriggerTarget(CField* target, CActuator* actuator, boolean breached, GameEvents& events);
+	void TriggerDoor(CField* target, CActuator::ActionTypes type, boolean breached);
+	void TriggerPit(CField* target, CActuator::ActionTypes type, boolean breached);
+	void TriggerTeleport(CField* target, CActuator::ActionTypes type, boolean breached, boolean rotate, GameEvents& events);
+	void TriggerTrickwall(CField* target, CActuator::ActionTypes type, boolean breached);
+	void TriggerTargetActuator(CField* target, CActuator* actuator, boolean breached);
+	void CheckOtherDelays(VEKTOR fieldPos, GameEvents& events);
+
+	// Reihenfolge wichtig: die Karte wird vor den Infos zerstört
+	std::unique_ptr<CItemInfos> m_pItemInfos;
+	std::unique_ptr<CAttackInfos> m_pAttackInfos;
+	std::unique_ptr<CMonsterInfos> m_pMonsterInfos;
+	std::unique_ptr<CDungeonMap> m_pMap;
+	CHelpfulValues m_values;
 	DIRECTION m_requestedMove = NIX;
 };

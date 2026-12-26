@@ -66,7 +66,7 @@ CDMView::CDMView()
 {
 	m_pPictures = NULL;
 	m_pRaumView = new CRaumView();
-	m_pGame = std::make_unique<CGame>(*m_pRaumView);
+	m_pGame = std::make_unique<CGame>();
 	m_pZauberView = new CZauberView();
 	m_pGroupView = NULL;
 	m_bPause = false;
@@ -265,7 +265,7 @@ void CDMView::ParseClickAction(CPoint point) {
 		}
 		else {
 			// action auch setzen !
-			m_pRaumView->DoActionForChosenHero(grpHelden, actionNumber);
+			PlaySounds(m_pGame->DoActionForChosenHero(grpHelden, actionNumber));
 		}
 		UpdateGrafik();
 	}
@@ -536,7 +536,11 @@ void CDMView::InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nex
 		port = pTargetField->HoleTeleporter();
 		if (port->getScope() == TeleporterAttributes::None) {
 			port->setOpen(CTeleporter::Active, 0);
-			port->Trigger(GetDocument(), m_pRaumView->GetMap(), target, true);
+			if (port->Trigger(m_pRaumView->GetMap(), target, true)) {
+				GameEvents events;
+				events.sounds.push_back(Sound::Teleporting);
+				PlaySounds(events);
+			}
 			if (activeActuator->Action() == -1 && nextActuator->Action() == -1)
 			{
 				// reactivate with delay
@@ -625,11 +629,11 @@ void CDMView::ParseClickFloor(CPoint point) {
 			if (pItemInHand == NULL)
 				topItem = FeldVorHeld->TakeItem(itemRegionReal);
 			else {
-				FeldVorHeld = m_pRaumView->ChangeFieldWithTeleporter(FeldVorHeld, itemRegionReal, groupDirection);
+				FeldVorHeld = m_pGame->ChangeFieldWithTeleporter(FeldVorHeld, itemRegionReal, groupDirection);
 				grpHelden->DrehenAbsolut(groupDirection);
 				grpHelden->ChangeCompass();
 
-				FeldVorHeld = m_pRaumView->ChangeFieldWithStairs(FeldVorHeld, pItemInHand, itemRegionReal);
+				FeldVorHeld = m_pGame->ChangeFieldWithStairs(FeldVorHeld, pItemInHand, itemRegionReal);
 
 				FeldVorHeld->PutItem(pItemInHand, itemRegionReal);
 				grpHelden->EmptyHand();
@@ -934,7 +938,7 @@ void CDMView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
 				break;
 			case 32:
 				if (cheatAktiv)
-					m_pRaumView->OnTrigger();
+					m_pGame->OnTrigger();
 				break;
 			case 38:
 			case 101:
@@ -1158,16 +1162,30 @@ static const char* SoundName(Sound sound)
 	case Sound::MoveScreamer: return "Move(Screamer-Rockpile-MagentaWorm-PainRat-Ruster-GiantScorpion-Oitu)";
 	case Sound::MoveSkeleton: return "Move(Skeleton)";
 	case Sound::MoveSwampSlime: return "Move(SwampSlime-WaterElemental)";
+	case Sound::WarCry: return "WarCry";
+	case Sound::BlowHorn: return "BlowingHornOfFear";
+	case Sound::Teleporting: return "Teleporting";
+	case Sound::FallingAndDying: return "FallingandDying";
 	}
 	return "";
+}
+
+void CDMView::PlaySounds(const GameEvents& events)
+{
+	for (Sound sound : events.sounds) {
+		GetDocument()->PlayDMSound(std::string("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-") + SoundName(sound) + ".mp3");
+	}
 }
 
 void CDMView::OnTimer(UINT nIDEvent)
 {
 	if (!m_bPause) {
-		TickEvents events = m_pGame->Tick(m_iDir > NIX);
+		GameEvents events = m_pGame->Tick(m_iDir > NIX);
 		m_iDir = NIX;
 
+		if (events.moved) {
+			m_pRaumView->TriggerMoveAnimation();
+		}
 		if (events.wokeUp) {
 			Awake();
 		}
@@ -1177,9 +1195,7 @@ void CDMView::OnTimer(UINT nIDEvent)
 			fileName.push_back(49 + (rand() % 4));
 			pDoc->PlayDMSound(fileName + ".mp3");
 		}
-		for (Sound sound : events.sounds) {
-			pDoc->PlayDMSound(std::string("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-") + SoundName(sound) + ".mp3");
-		}
+		PlaySounds(events);
 		if (events.hitWall) {
 			pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-RunningIntoAWall.mp3");
 		}
@@ -1208,7 +1224,8 @@ void CDMView::InitDungeon(CDMDoc* pDoc)
 	// Die Bildklassen merken sich diesen DC, er muss so lange leben wie das Fenster.
 	m_pResourceDC = std::make_unique<CClientDC>(this);
 	m_pPictures = new CPictures(m_pResourceDC.get());
-	m_pRaumView->InitDungeon(pDoc, m_pResourceDC.get(), m_pPictures);
+	m_pGame->Load();
+	m_pRaumView->InitDungeon(*m_pGame, m_pResourceDC.get(), m_pPictures);
 	m_pGroupView = new CGroupView(m_pPictures);
 
 }

@@ -10,11 +10,11 @@
 #include "..\SpecialTile\CDoor.h"
 #include "..\CalculationHelper\CHelpfulValues.h"
 
-void CGame::MoveAnythingNearby(TickEvents& events)
+void CGame::MoveAnythingNearby(GameEvents& events)
 {
-	VEKTOR hero = m_world.GetHeroes()->GetVector();
-	m_world.FallingHeroes(hero);
-	CDungeonMap* map = m_world.GetMap();
+	VEKTOR hero = GetHeroes()->GetVector();
+	FallingHeroes(hero, events);
+	CDungeonMap* map = GetMap();
 
 	std::vector<VEKTOR> area;
 	for (int i = max(hero.x - 4, 0); i < min(hero.x + 4, map->GetMaxWidth(hero.z)); i++) {
@@ -24,24 +24,24 @@ void CGame::MoveAnythingNearby(TickEvents& events)
 	}
 
 	for (VEKTOR pos : area) {
-		m_world.TeleportAll(pos);
+		TeleportAll(pos, events);
 		MoveMonsters(pos, events);
 		MoveDoors(pos, events);
-		m_world.PrepareMoveObjects(pos);
-		m_world.CheckFlyingItemCollisions(pos);
+		PrepareMoveObjects(pos);
+		CheckFlyingItemCollisions(pos);
 	}
 
 	MoveMissiles(area, events);
 
 	// nach den Geschossen: eine Bombe darf nicht sofort verschwinden
 	for (VEKTOR pos : area) {
-		m_world.MoveItems(pos);
+		MoveItems(pos, events);
 	}
 }
 
 // Erst alle Geschosse einsammeln, dann jedes genau einmal bewegen. Sonst wird ein
 // Geschoss, das in ein noch nicht besuchtes Feld fliegt, erneut bewegt.
-void CGame::MoveMissiles(const std::vector<VEKTOR>& area, TickEvents& events)
+void CGame::MoveMissiles(const std::vector<VEKTOR>& area, GameEvents& events)
 {
 	struct Entry
 	{
@@ -51,7 +51,7 @@ void CGame::MoveMissiles(const std::vector<VEKTOR>& area, TickEvents& events)
 	};
 	std::vector<Entry> missiles;
 	for (VEKTOR pos : area) {
-		CField* field = m_world.GetMap()->GetField(pos);
+		CField* field = GetMap()->GetField(pos);
 		for (int s = 0; s < 4; s++) {
 			SUBPOS_ABSOLUTE subPos = (SUBPOS_ABSOLUTE)s;
 			for (CMagicMissile* missile : field->GetMagicMissile(subPos)) {
@@ -65,10 +65,10 @@ void CGame::MoveMissiles(const std::vector<VEKTOR>& area, TickEvents& events)
 	}
 }
 
-bool CGame::MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* topMissile, TickEvents& events)
+bool CGame::MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* topMissile, GameEvents& events)
 {
-	CField* field = m_world.GetMap()->GetField(position);
-	CGrpHeld* pGrpHeld = m_world.GetMap()->GetHeroes();
+	CField* field = GetMap()->GetField(position);
+	CGrpHeld* pGrpHeld = GetMap()->GetHeroes();
 	CGrpMonster* pGroupMonster = field->GetMonsterGroup();
 	VEKTOR posHero = pGrpHeld->GetVector();
 	CHeld* pHero = pGrpHeld->GetHeroBySubPos(posAbs);
@@ -130,14 +130,14 @@ bool CGame::MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* 
 	}
 	else if (newPos == OUTSIDE) {
 		// Feld verlassen
-		newField = m_world.GetMap()->GetField(position.x + sign(topMissile->m_flyForce.x), position.y + sign(topMissile->m_flyForce.y), position.z);
+		newField = GetMap()->GetField(position.x + sign(topMissile->m_flyForce.x), position.y + sign(topMissile->m_flyForce.y), position.z);
 
 		if (!newField->BlockedToWalk() && !hitsPlayer && !pHittedMonster) {
 			// weiterfliegen, keine Kollision
 			field->TakeMissile(posAbs, topMissile);
-			newField = m_world.ChangeFieldWithTeleporter(newField, posAbs, topMissileDir);
+			newField = ChangeFieldWithTeleporter(newField, posAbs, topMissileDir);
 			topMissile->SetDirection(topMissileDir);
-			newField = m_world.ChangeFieldWithStairs(newField, topMissile, posAbs);
+			newField = ChangeFieldWithStairs(newField, topMissile, posAbs);
 			// westlich von west ist ost => anders rum subpos suchen
 			newPos = CHelpfulValues::FindNextSubposWithoutFieldChange(posAbs, VEKTOR{ -topMissile->m_flyForce.x, -topMissile->m_flyForce.y, 0 });
 

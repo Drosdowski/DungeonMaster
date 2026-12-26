@@ -17,6 +17,7 @@
 class CActuator;
 class CDMDoc;
 class CGame;
+struct GameEvents;
 class CField;
 class CGrpHeld;
 class CRaumView;
@@ -74,6 +75,7 @@ private:
 	CBitmap* m_pCursorSheet = NULL;
 	CPoint m_cursorKoord = CPoint(-1, -1);
 
+	void PlaySounds(const GameEvents& events);
 	void UpdateGrafik();
 	void HeldenGrafikZeichnen(CGrpHeld* pGrpHeld, CDC* pDC, CPictures* pPictures);
 	void ZauberReiterZeichnen(CDC* pDC, int iActiveWizard, int runeTableId, int* runeIds);

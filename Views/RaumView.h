@@ -13,14 +13,13 @@
 #include "..\XMLParser\MonsterInfos.h"
 #include <Items\CActuator.h>
 #include <Items/MagicMissile.h>
-#include "..\Game\IWorld.h"
 
 
 /////////////////////////////////////////////////////////////////////////////
 // CRaumView view
 
 
-class CDMDoc;
+class CGame;
 class CPictures;
 class CDoorPic;
 class CStairsPic;
@@ -37,7 +36,7 @@ class CChampionPortrait;
 class CHelpfulValues;
 class CItem;
 class CGrpHeld;
-class CRaumView : public IWorld
+class CRaumView
 {
 public:
 	CRaumView();
@@ -45,40 +44,25 @@ public:
 protected:
 
 	// Attributes
-	CDMDoc* m_pDoc;
 
 	// Operations
 
 	// Implementation
 public:
-	void OnTrigger();
-	void TriggerActuatorsNearby() override;
-	VEKTOR MoveDown(VEKTOR pos) override;
-	void FallingHeroes(VEKTOR pos) override;
-	void TeleportAll(VEKTOR heroPos) override;
-	void PrepareMoveObjects(VEKTOR heroPos) override;
-	void CheckFlyingItemCollisions(VEKTOR pos) override;
-	void MoveItems(VEKTOR heroPos) override;
 
-	void InitDungeon(CDMDoc* pDoc, CDC* pDC, CPictures* pPictures); // TODO: pDOC & pDC private merken
-	VEKTOR GrpHeroWalkTo(VEKTOR to, boolean& collision) override;
-	CGrpMonster* GetMonsterGroup(VEKTOR pos);
-	CDungeonMap* GetMap() override { return m_pMap; }
-	CGrpHeld* GetHeroes() override { return m_pMap->GetHeroes(); }
+	void InitDungeon(CGame& game, CDC* pDC, CPictures* pPictures);
+	CDungeonMap* GetMap() { return m_pMap; }
+	CGrpHeld* GetHeroes() { return m_pMap ? m_pMap->GetHeroes() : NULL; }
 	CItemInfos* GetItemInfos() { return m_pItemInfos; }
 	CAttackInfos* GetAttackInfos() { return m_pAttackInfos; }
-	CMonsterInfos* GetMonsterInfos() override { return m_pMonsterInfos; }
-	void TriggerMoveAnimation() override;
+	CMonsterInfos* GetMonsterInfos() { return m_pMonsterInfos; }
+	void TriggerMoveAnimation();
 	void DrawRoom(CDC* pDC);
 	void DrawActionAreaChoice(CDC* pDC, int weaponIndex);
 	void DrawActionAreaDamage(CDC* pDC, int dmg);
-	void DoActionForChosenHero(CGrpHeld* pGrpHero, int ActionId);
 
-	bool OnStairs() override;
 	CSize GetSizeOfFrontDeco(CField* pfield, COMPASS_DIRECTION dir);
 
-	CField* ChangeFieldWithTeleporter(CField*& pField, SUBPOS_ABSOLUTE& subPos, COMPASS_DIRECTION& direction) override;
-	CField* ChangeFieldWithStairs(CField* pField, CMovingObject* pItem, SUBPOS_ABSOLUTE& subPos) override;
 
 protected:
 	bool m_bMirror;
@@ -120,17 +104,7 @@ protected:
 private:
 	int wallXFactor[5];
 	CHelpfulValues* m_values;
-	void CheckOtherDelays(VEKTOR fieldPos);
-	void TriggerPassiveActuators(VEKTOR fieldPos, VEKTOR heroPos);
-	void TriggerPassiveActuator(VEKTOR heroPos, CField* field, CActuator* actuator);
-	void TriggerDoor(CField* pTargetField, CActuator::ActionTypes type, boolean criticalWeightBreached);
-	void TriggerPit(CField* pTargetField, CActuator::ActionTypes type, boolean criticalWeightBreached);
-	void TriggerTeleport(CField* pTargetField, CActuator::ActionTypes type, boolean criticalWeightBreached, boolean triggerRotate);
-	void TriggerTrickwall(CField* pTargetField, CActuator::ActionTypes type, boolean criticalWeightBreached);
-	void TriggerTargetActuator(CField* pTargetField, CActuator* actuator, boolean criticalWeightBreached);
-	void TriggerTarget(CField* pTargetField, CActuator* actuator, boolean criticalWeightBreached);
 	void WriteOnWall(CDC* pDC, CPoint pos, CText* text, int ebene);
-	VEKTOR MoveUp(VEKTOR pos);
 };
 
 /////////////////////////////////////////////////////////////////////////////

@@ -12,8 +12,8 @@
 #include "..\Items\Item.h"
 #include "..\CalculationHelper\CHelpfulValues.h"
 
-void CGame::MoveMonsters(VEKTOR monsterPos, TickEvents& events) {
-	CField* field = m_world.GetMap()->GetField(monsterPos);
+void CGame::MoveMonsters(VEKTOR monsterPos, GameEvents& events) {
+	CField* field = GetMap()->GetField(monsterPos);
 	CGrpMonster* pGrpMon = field->GetMonsterGroup();
 	if (pGrpMon)
 	{
@@ -30,18 +30,18 @@ void CGame::MoveMonsters(VEKTOR monsterPos, TickEvents& events) {
 			field->RemoveMonsterGroup();
 		}
 		else {
-			CMonsterConst mc = m_world.GetMonsterInfos()->GetMonsterInfo(pGrpMon->GetType());
-			
+			CMonsterConst mc = GetMonsterInfos()->GetMonsterInfo(pGrpMon->GetType());
+
 			CPit* pit = field->HolePit();
 			if (pit && pit->GetState() == CPit::Opened && !mc.levitate) {
-				monsterPos = m_world.MoveDown(monsterPos);
+				monsterPos = MoveDown(monsterPos);
 				pGrpMon->FallingDamage();
 			}
 			if (pGrpMon->AnyoneReadyToMove())
 			{
 				VEKTOR target = MonsterMoveOrAttack(pGrpMon, events);
 				if (target.x != monsterPos.x || target.y != monsterPos.y) {
-					CField* targetField = m_world.GetMap()->GetField(target);
+					CField* targetField = GetMap()->GetField(target);
 					field->SetMonsterGroup(NULL);
 					targetField->SetMonsterGroup(pGrpMon);
 					pGrpMon->SetVector(target);
@@ -53,14 +53,14 @@ void CGame::MoveMonsters(VEKTOR monsterPos, TickEvents& events) {
 	}
 }
 
-void CGame::MoveDoors(VEKTOR position, TickEvents& events) {
-	CField* field = m_world.GetMap()->GetField(position);
-	CGrpHeld* pGrpHeroes = m_world.GetMap()->GetHeroes();
+void CGame::MoveDoors(VEKTOR position, GameEvents& events) {
+	CField* field = GetMap()->GetField(position);
+	CGrpHeld* pGrpHeroes = GetMap()->GetHeroes();
 	CGrpMonster* pGrpMonsters = field->GetMonsterGroup();
 	int heightOfSomeoneBelowDoor = 0;
 	if (pGrpMonsters)
 	{
-		CMonsterConst mc = m_world.GetMonsterInfos()->GetMonsterInfo(pGrpMonsters->GetType());
+		CMonsterConst mc = GetMonsterInfos()->GetMonsterInfo(pGrpMonsters->GetType());
 		heightOfSomeoneBelowDoor = mc.height;
 	}
 	if (CHelpfulValues::VectorEqual(pGrpHeroes->GetVector(), position)) {
@@ -88,16 +88,16 @@ void CGame::MoveDoors(VEKTOR position, TickEvents& events) {
 	}
 }
 
-VEKTOR CGame::MonsterMoveOrAttack(CGrpMonster* pGrpMon, TickEvents& events) {
+VEKTOR CGame::MonsterMoveOrAttack(CGrpMonster* pGrpMon, GameEvents& events) {
 	// todo nur Einzelmonster?
 	// 
 	// 
 	// Prüfen: Held angreifbar? 
-	CGrpHeld* pGrpHeroes = m_world.GetMap()->GetHeroes();
+	CGrpHeld* pGrpHeroes = GetMap()->GetHeroes();
 	VEKTOR heroPos = pGrpHeroes->GetVector();
 	VEKTOR monPos = pGrpMon->GetVector();
 	VEKTOR targetPos;
-	CMonsterConst mc = m_world.GetMonsterInfos()->GetMonsterInfo(pGrpMon->GetType());
+	CMonsterConst mc = GetMonsterInfos()->GetMonsterInfo(pGrpMon->GetType());
 	boolean collision = false;
 	int xDist = monPos.x - heroPos.x;
 	int yDist = monPos.y - heroPos.y;
@@ -154,7 +154,7 @@ VEKTOR CGame::MonsterMoveOrAttack(CGrpMonster* pGrpMon, TickEvents& events) {
 			}
 		}
 		targetPos = CHelpfulValues::GetNextFieldKoord(VORWAERTS, pGrpMon->GetDirection(), 1, pGrpMon->GetVector());
-		CField* targetField = m_world.GetMap()->GetField(targetPos);
+		CField* targetField = GetMap()->GetField(targetPos);
 		if (pGrpMon->AnyoneReadyToMove())
 		{
 			if (absDist == 1) {
@@ -233,20 +233,20 @@ VEKTOR CGame::MonsterMoveOrAttack(CGrpMonster* pGrpMon, TickEvents& events) {
 
 }
 
-boolean CGame::TryToAttack(CGrpMonster* pGrpMon, int index, COMPASS_DIRECTION direction, int range, int power, int absDist, TickEvents& events) {
+boolean CGame::TryToAttack(CGrpMonster* pGrpMon, int index, COMPASS_DIRECTION direction, int range, int power, int absDist, GameEvents& events) {
 	CMonster* attackingMonster = pGrpMon->GetMonster(index);
 	VEKTOR monPos = pGrpMon->GetVector();
 	VEKTOR targetPos = CHelpfulValues::GetNextFieldKoord(VORWAERTS, direction, range, monPos);
-	CGrpHeld* pGrpHeroes = m_world.GetMap()->GetHeroes();
+	CGrpHeld* pGrpHeroes = GetMap()->GetHeroes();
 	VEKTOR heroPos = pGrpHeroes->GetVector();
-	CField* monsterField = m_world.GetMap()->GetField(monPos); // get field where monster actual is
+	CField* monsterField = GetMap()->GetField(monPos); // get field where monster actual is
 
 	if (targetPos.x == heroPos.x && targetPos.y == heroPos.y) {
 		bool anyObstacle = false;
 		if (range > 1) {
-			for (int checkRange = range - 1; range >= 1; checkRange--) {
+			for (int checkRange = range - 1; checkRange >= 1; checkRange--) {
 				VEKTOR checkPos = CHelpfulValues::GetNextFieldKoord(VORWAERTS, direction, checkRange, pGrpMon->GetVector());
-				CField* checkField = m_world.GetMap()->GetField(checkPos);
+				CField* checkField = GetMap()->GetField(checkPos);
 				if (checkField->BlockedToWalk()) {
 					anyObstacle = true;
 					break;
@@ -352,9 +352,9 @@ boolean CGame::TryToAttack(CGrpMonster* pGrpMon, int index, COMPASS_DIRECTION di
 }
 
 VEKTOR CGame::GrpMonsterWalkTo(VEKTOR fromPos, VEKTOR toPos, boolean& collision, bool levitate) {
-	CField* pField = m_world.GetMap()->GetField(toPos);
+	CField* pField = GetMap()->GetField(toPos);
 	FeldTyp iTyp = pField->HoleTyp();
-	CGrpHeld* pGrpHelden = m_world.GetMap()->GetHeroes();
+	CGrpHeld* pGrpHelden = GetMap()->GetHeroes();
 	CGrpMonster* otherGroup = pField->GetMonsterGroup();
 
 	if (pField->BlockedToWalk() || otherGroup) {

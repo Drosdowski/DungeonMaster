@@ -1,5 +1,8 @@
 #include "stdafx.h"
 #include "Game.h"
+#include "..\XMLParser\ItemInfos.h"
+#include "..\XMLParser\AttackInfos.h"
+#include "..\XMLParser\MonsterInfos.h"
 #include "..\Feld.h"
 #include "..\XMLParser\CDungeonMap.h"
 #include "..\Mobs\MobGroups\GrpHeld.h"
@@ -7,12 +10,28 @@
 #include "..\Items\Item.h"
 #include "..\CalculationHelper\CHelpfulValues.h"
 
-TickEvents CGame::Tick(bool executeMove)
+CGame::CGame() = default;
+CGame::~CGame() = default;
+
+void CGame::Load()
 {
-	TickEvents events;
-	CGrpHeld* heroes = m_world.GetHeroes();
+	m_pItemInfos = std::make_unique<CItemInfos>();
+	m_pAttackInfos = std::make_unique<CAttackInfos>();
+	m_pMonsterInfos = std::make_unique<CMonsterInfos>();
+	m_pMap = std::make_unique<CDungeonMap>(m_pItemInfos.get(), m_pMonsterInfos.get());
+}
+
+CGrpHeld* CGame::GetHeroes()
+{
+	return m_pMap ? m_pMap->GetHeroes() : NULL;
+}
+
+GameEvents CGame::Tick(bool executeMove)
+{
+	GameEvents events;
+	CGrpHeld* heroes = GetHeroes();
 	// Feld vor allen Bewegungen merken: hier landet das Inventar Gefallener
-	CField* field = m_world.GetMap()->GetField(heroes->GetVector());
+	CField* field = GetMap()->GetField(heroes->GetVector());
 
 	if (heroes->AsleepAndAttacked()) {
 		heroes->SetzeModus(DEFAULT);
@@ -24,7 +43,7 @@ TickEvents CGame::Tick(bool executeMove)
 
 	if (heroes->GetNumberOfHeroes() > 0) {
 		MoveAnythingNearby(events);
-		m_world.TriggerActuatorsNearby();
+		TriggerActuatorsNearby(events);
 	}
 
 	if (executeMove) {
@@ -49,13 +68,13 @@ void CGame::DropInventoryOfDeadHeroes(CGrpHeld* heroes, CField* field)
 	}
 }
 
-void CGame::Walk(TickEvents& events)
+void CGame::Walk(GameEvents& events)
 {
 	VEKTOR posTarget, posFrom, posFinal;
-	CGrpHeld* pGrpHeroes = m_world.GetHeroes();
+	CGrpHeld* pGrpHeroes = GetHeroes();
 	boolean collision = false;
 	posFrom = pGrpHeroes->GetVector();
-	bool bLaufbereit = m_world.GetHeroes()->Laufbereit();
+	bool bLaufbereit = GetHeroes()->Laufbereit();
 
 	switch (m_requestedMove)
 	{
@@ -63,10 +82,10 @@ void CGame::Walk(TickEvents& events)
 	case RECHTS_DREHEN:
 		if (bLaufbereit)
 		{
-			m_world.TriggerMoveAnimation();
-			if (m_world.OnStairs()) {
+			events.moved = true;
+			if (OnStairs()) {
 				// auf Treppe drehen = Treppe nutzen!
-				posFinal = m_world.GrpHeroWalkTo(posFrom, collision);
+				posFinal = GrpHeroWalkTo(posFrom, collision);
 				pGrpHeroes->Laufen(posFinal, false);
 			}
 			else {
@@ -84,15 +103,15 @@ void CGame::Walk(TickEvents& events)
 	case VORWAERTS:
 		if (bLaufbereit)
 		{
-			if (m_world.OnStairs() && m_requestedMove == RUECKWAERTS) {
+			if (OnStairs() && m_requestedMove == RUECKWAERTS) {
 				// Sonderregel: Treppe rückwärts läuft nicht gegen die Wand hinter der Gruppe, sondern rauf/runter
-				posFinal = m_world.GrpHeroWalkTo(posFrom, collision);
-				m_world.TriggerMoveAnimation();
+				posFinal = GrpHeroWalkTo(posFrom, collision);
+				events.moved = true;
 				pGrpHeroes->Laufen(posFinal, false);
 			}
 			else {
 				posTarget = CHelpfulValues::GetNextFieldKoord(m_requestedMove, pGrpHeroes->GetDirection(), 1, pGrpHeroes->GetVector());
-				posFinal = m_world.GrpHeroWalkTo(posTarget, collision);
+				posFinal = GrpHeroWalkTo(posTarget, collision);
 				if (collision)
 				{
 					pGrpHeroes->Kollision(m_requestedMove);
@@ -100,7 +119,7 @@ void CGame::Walk(TickEvents& events)
 				}
 				else if (posFinal.x != posFrom.x || posFinal.y != posFrom.y || posFinal.z != posFrom.z)
 				{
-					m_world.TriggerMoveAnimation();
+					events.moved = true;
 					pGrpHeroes->Laufen(posFinal, false);
 				}
 			}

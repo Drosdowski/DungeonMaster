@@ -136,7 +136,10 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Game\Game.cpp" />
+    <ClCompile Include="Game\GameItems.cpp" />
     <ClCompile Include="Game\GameMonsters.cpp" />
+    <ClCompile Include="Game\GameParty.cpp" />
+    <ClCompile Include="Game\GameTriggers.cpp" />
     <ClCompile Include="Game\GameWorld.cpp" />
     <ClCompile Include="Pictures\Creatures\DemonPic.cpp" />
     <ClCompile Include="Pictures\Creatures\AnimatedArmourPic.cpp" />
@@ -253,7 +256,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Game\Game.h" />
-    <ClInclude Include="Game\IWorld.h" />
     <ClInclude Include="Pictures\Creatures\DemonPic.h" />
     <ClInclude Include="Pictures\Creatures\AnimatedArmourPic.h" />
     <ClInclude Include="Pictures\Creatures\CouatlPic.h" />
