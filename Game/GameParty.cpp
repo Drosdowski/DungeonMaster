@@ -33,7 +33,7 @@ void CGame::FallingHeroes(VEKTOR heroPos, GameEvents& events) {
 			CGrpHeld* pGrpHelden = m_pMap->GetHeroes();
 			pGrpHelden->Laufen(heroPos, true);
 			pGrpHelden->FallingDamage();
-			events.sounds.push_back(Sound::FallingAndDying);
+			AddSound(events, Sound::FallingAndDying, GetHeroes()->GetVector());
 		}
 	}
 }
@@ -148,7 +148,7 @@ GameEvents CGame::DoActionForChosenHero(CGrpHeld* pGrpHero, int ActionId) {
 						pHero->RemoveItemCarrying(1);
 						field->ThrowItem(item, itemRegionReal, force);
 						pGrpHero->EmptyHand();
-						events.sounds.push_back(Sound::AttackSkeleton);
+						AddSound(events, Sound::AttackSkeleton, GetHeroes()->GetVector());
 						pHero->ReduceStamina(ac.stamina);
 						pGrpHero->setPhaseDelay(ac.fatigue);
 						pGrpHero->setPhase(SHOW_DAMAGE);
@@ -159,11 +159,11 @@ GameEvents CGame::DoActionForChosenHero(CGrpHeld* pGrpHero, int ActionId) {
 			else if (attackType == "blowhorn" || ((attackType == "N") && (ActionId == 3))) {
 				if (attackType == "blowhorn")
 				{
-					events.sounds.push_back(Sound::BlowHorn);
+					AddSound(events, Sound::BlowHorn, GetHeroes()->GetVector());
 				}
 				else {
 					// Warcry
-					events.sounds.push_back(Sound::WarCry);
+					AddSound(events, Sound::WarCry, GetHeroes()->GetVector());
 				}
 				if (pVictims) {
 					pVictims->Scare();
@@ -199,12 +199,12 @@ GameEvents CGame::DoActionForChosenHero(CGrpHeld* pGrpHero, int ActionId) {
 						pGrpHero->setPhase(CHOOSE_HERO);
 					}
 				}
-				events.sounds.push_back(Sound::AttackSkeleton);
+				AddSound(events, Sound::AttackSkeleton, GetHeroes()->GetVector());
 
 				CDoor* pDoor = field->HoleDoor();
 				if (pDoor && pDoor->getState() == CDoor::CLOSED)
 				{
-					events.sounds.push_back(Sound::AttackTrolin);
+					AddSound(events, Sound::AttackTrolin, GetHeroes()->GetVector());
 					if (pDoor->destroyedByForce())
 					{
 						pDoor->SetState(CDoor::DESTROYED);

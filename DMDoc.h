@@ -30,7 +30,7 @@ public:
 
 // Implementation
 public:
-	void PlayDMSound(std::string file);
+	void PlayDMSound(std::string file, int volume = 1000);
 	
 	virtual ~CDMDoc();
 #ifdef _DEBUG

@@ -124,7 +124,7 @@ void CGame::MoveItems(VEKTOR itemPos, GameEvents& events) {
 									{
 										CGrpHeld* pGrpHeld = m_pMap->GetHeroes();
 										CGrpMonster* pGroupMonster = field->GetMonsterGroup();
-										events.sounds.push_back(Sound::ExplodingFireball);
+										AddSound(events, Sound::ExplodingFireball, itemPos);
 										if (CHelpfulValues::VectorEqual(itemPos, pGrpHeld->GetVector())) {
 											pGrpHeld->DoDamage(pMissile->GetStrength() * 10, 0, itemPos, true);
 										}
@@ -133,7 +133,7 @@ void CGame::MoveItems(VEKTOR itemPos, GameEvents& events) {
 										}
 									}
 									else {
-										events.sounds.push_back(Sound::ExplodingSpell);
+										AddSound(events, Sound::ExplodingSpell, itemPos);
 									}
 									delete pItem;
 								}

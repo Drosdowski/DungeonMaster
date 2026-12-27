@@ -87,11 +87,13 @@ void CDMDoc::Dump(CDumpContext& dc) const
 
 
 	
-void CDMDoc::PlayDMSound(std::string file) {
+void CDMDoc::PlayDMSound(std::string file, int volume) {
 	// std::string file = "C:\\Source\\C++\\DM\\sound\\DMCSB-SoundEffect-Attack(Skeleton-AnimatedArmour-PartySlash).mp3";
 	std::string cmd = "open \"" + file + "\" type mpegvideo alias mp3";
 	mciSendString("close mp3", NULL, 0, NULL);
 	mciSendString(cmd.c_str(), NULL, 0, NULL);
+	std::string volumeCmd = "setaudio mp3 volume to " + std::to_string(volume);
+	mciSendString(volumeCmd.c_str(), NULL, 0, NULL);
 	mciSendString("play mp3", NULL, 0, NULL);
 
 }

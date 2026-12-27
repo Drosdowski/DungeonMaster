@@ -45,13 +45,19 @@ enum class Sound
 };
 
 // Was in einem Tick passiert ist; Ton, Timer und Grafik bleiben Sache der View.
+struct SoundEvent
+{
+	Sound sound;
+	int volume; // 1..1000, nach Entfernung zur Gruppe
+};
+
 struct GameEvents
 {
 	bool wokeUp = false;
 	bool championHurt = false;
 	bool hitWall = false;
 	bool moved = false; // für die Laufanimation
-	std::vector<Sound> sounds; // in der Reihenfolge des Auftretens
+	std::vector<SoundEvent> sounds; // in der Reihenfolge des Auftretens
 };
 
 // Spielwelt und Spielregeln. Kennt weder Fenster noch Grafik noch Ton.
@@ -89,6 +95,9 @@ public:
 	CField* ChangeFieldWithStairs(CField* field, CMovingObject* object, SUBPOS_ABSOLUTE& subPos);
 
 private:
+	static const int HEARING_RANGE = 6; // Felder; weiter entfernt ist nichts zu hören
+	void AddSound(GameEvents& events, Sound sound, VEKTOR source);
+
 	// Tick und Gruppe
 	void DropInventoryOfDeadHeroes(CGrpHeld* heroes, CField* field);
 	void Walk(GameEvents& events);

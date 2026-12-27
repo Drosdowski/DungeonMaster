@@ -120,7 +120,7 @@ bool CGame::MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* 
 			{
 				if (topMissile->GetType() == CMagicMissile::MagicMissileType::PoisonBlob)
 				{
-					events.sounds.push_back(Sound::ExplodingSpell);
+					AddSound(events, Sound::ExplodingSpell, position);
 					if (hitsPlayer)
 					{
 						pHero->AddDmg(topMissile->GetStrength() * 6);
@@ -132,7 +132,7 @@ bool CGame::MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* 
 					}
 				}
 				else {
-					events.sounds.push_back(Sound::ExplodingFireball);
+					AddSound(events, Sound::ExplodingFireball, position);
 					if (hitsPlayer)
 					{
 						pGrpHeld->DoDamage(topMissile->GetStrength() * 10, 0, position, true);
@@ -183,7 +183,7 @@ bool CGame::MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* 
 		topMissile->Explode();
 		if (topMissile->GetType() == CMagicMissile::Fireball || topMissile->GetType() == CMagicMissile::Lightning)
 		{
-			events.sounds.push_back(Sound::ExplodingFireball);
+			AddSound(events, Sound::ExplodingFireball, impact);
 			if (CHelpfulValues::VectorEqual(impact, posHero)) {
 				pGrpHeld->DoDamage(topMissile->GetStrength() * 10, 0, impact, true);
 			}
@@ -192,7 +192,7 @@ bool CGame::MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* 
 			}
 		}
 		else if (topMissile->GetType() == CMagicMissile::Poison || topMissile->GetType() == CMagicMissile::PoisonBlob || topMissile->GetType() == CMagicMissile::AntiMagic || topMissile->GetType() == CMagicMissile::OpenDoor) {
-			events.sounds.push_back(Sound::ExplodingSpell);
+			AddSound(events, Sound::ExplodingSpell, impact);
 		}
 		topMissile->SetDone();
 		if (pDoor) {

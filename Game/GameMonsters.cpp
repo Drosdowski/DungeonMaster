@@ -72,7 +72,7 @@ void CGame::MoveDoors(VEKTOR position, GameEvents& events) {
 			(pDoor->getState() == CDoor::DoorState::CLOSING))
 		{
 			if (pDoor->ContinueMoving(heightOfSomeoneBelowDoor)) {
-				events.sounds.push_back(Sound::HitWall);
+				AddSound(events, Sound::HitWall, position);
 				if (pGrpMonsters) {
 					pGrpMonsters->FallingDamage();
 					pGrpMonsters->Scare();
@@ -82,7 +82,7 @@ void CGame::MoveDoors(VEKTOR position, GameEvents& events) {
 				}
 			}
 			else {
-				events.sounds.push_back(Sound::Door);
+				AddSound(events, Sound::Door, position);
 			}
 		}
 	}
@@ -177,7 +177,7 @@ VEKTOR CGame::MonsterMoveOrAttack(CGrpMonster* pGrpMon, GameEvents& events) {
 					{
 						switch (pGrpMon->GetType()) {
 						case SKELETON:
-							events.sounds.push_back(Sound::MoveSkeleton); break;
+							AddSound(events, Sound::MoveSkeleton, pGrpMon->GetVector()); break;
 						case GIANT_SCORPION:
 						case SCREAMER:
 						case ROCKPILE:
@@ -185,24 +185,24 @@ VEKTOR CGame::MonsterMoveOrAttack(CGrpMonster* pGrpMon, GameEvents& events) {
 						case PAINRAT:
 						case RUSTER:
 						case OITU:
-							events.sounds.push_back(Sound::MoveScreamer); break;
+							AddSound(events, Sound::MoveScreamer, pGrpMon->GetVector()); break;
 						case MUMMY:
 						case GIGGLER:
 						case TROLIN:
 						case VEXIRK:
 						case DEMON:
 						case STONE_GOLEN:
-							events.sounds.push_back(Sound::MoveMummy); break;
+							AddSound(events, Sound::MoveMummy, pGrpMon->GetVector()); break;
 						case GHOST:
 							break;
 						case WATER_ELEMENTAL:
 						case SWAMP_SLIME:
-							events.sounds.push_back(Sound::MoveSwampSlime); break;
+							AddSound(events, Sound::MoveSwampSlime, pGrpMon->GetVector()); break;
 						case COUATL:
 						case GIANT_WASP:
-							events.sounds.push_back(Sound::MoveGiantWasp); break;
+							AddSound(events, Sound::MoveGiantWasp, pGrpMon->GetVector()); break;
 						case RED_DRAGON:
-							events.sounds.push_back(Sound::MoveRedDragon); break;
+							AddSound(events, Sound::MoveRedDragon, pGrpMon->GetVector()); break;
 						}
 						return targetPos;
 					}
@@ -261,42 +261,42 @@ boolean CGame::TryToAttack(CGrpMonster* pGrpMon, int index, COMPASS_DIRECTION di
 			case SKELETON:
 			case ANIMATED_ARMOUR:
 				pGrpHeroes->DamageFrom(attackingMonster, monPos, false);
-				events.sounds.push_back(Sound::AttackSkeleton);
+				AddSound(events, Sound::AttackSkeleton, pGrpMon->GetVector());
 				break;
 			case SCREAMER:
 			case OITU:
 				pGrpHeroes->DamageFrom(attackingMonster, monPos, false);
-				events.sounds.push_back(Sound::AttackScreamer); break;
+				AddSound(events, Sound::AttackScreamer, pGrpMon->GetVector()); break;
 				break;
 			case ROCKPILE:
 				pGrpHeroes->DamageFrom(attackingMonster, monPos, false);
-				events.sounds.push_back(Sound::AttackRockpile); break;
+				AddSound(events, Sound::AttackRockpile, pGrpMon->GetVector()); break;
 				break;
 			case MAGENTA_WORM:
 				pGrpHeroes->DamageFrom(attackingMonster, monPos, false);
-				events.sounds.push_back(Sound::AttackMagentaWorm); break;
+				AddSound(events, Sound::AttackMagentaWorm, pGrpMon->GetVector()); break;
 				break;
 			case MUMMY:
 			case GHOST:
 				pGrpHeroes->DamageFrom(attackingMonster, monPos, false);
-				events.sounds.push_back(Sound::AttackMummy); break;
+				AddSound(events, Sound::AttackMummy, pGrpMon->GetVector()); break;
 				break;
 			case GIGGLER:
-				events.sounds.push_back(Sound::AttackGiggler); break;
+				AddSound(events, Sound::AttackGiggler, pGrpMon->GetVector()); break;
 				// todo stealing !
 				break;
 			case TROLIN:
 			case STONE_GOLEN:
 				pGrpHeroes->DamageFrom(attackingMonster, monPos, false);
-				events.sounds.push_back(Sound::AttackTrolin); break;
+				AddSound(events, Sound::AttackTrolin, pGrpMon->GetVector()); break;
 				break;
 			case PAINRAT:
 				pGrpHeroes->DamageFrom(attackingMonster, monPos, false);
-				events.sounds.push_back(Sound::AttackPainRat); break;
+				AddSound(events, Sound::AttackPainRat, pGrpMon->GetVector()); break;
 				break;
 			case WATER_ELEMENTAL:
 				pGrpHeroes->DamageFrom(attackingMonster, monPos, false);
-				events.sounds.push_back(Sound::AttackWaterElemental); break;
+				AddSound(events, Sound::AttackWaterElemental, pGrpMon->GetVector()); break;
 				break;
 			case RUSTER:
 			case BLACK_FLAME:
@@ -305,7 +305,7 @@ boolean CGame::TryToAttack(CGrpMonster* pGrpMon, int index, COMPASS_DIRECTION di
 				break;
 			case GIANT_SCORPION:
 				pGrpHeroes->DamageFrom(attackingMonster, monPos, false);
-				events.sounds.push_back(Sound::AttackGiantScorpion); break;
+				AddSound(events, Sound::AttackGiantScorpion, pGrpMon->GetVector()); break;
 				break;
 			case GIANT_WASP:
 				pGrpHeroes->DamageFrom(attackingMonster, monPos, false);
@@ -326,7 +326,7 @@ boolean CGame::TryToAttack(CGrpMonster* pGrpMon, int index, COMPASS_DIRECTION di
 				case SWAMP_SLIME: type = CMagicMissile::PoisonBlob; break;
 				case DEMON: type = CMagicMissile::Fireball; break;
 				case RED_DRAGON:
-					events.sounds.push_back(Sound::AttackPainRat);
+					AddSound(events, Sound::AttackPainRat, pGrpMon->GetVector());
 					type = CMagicMissile::Fireball;
 					break;
 				}

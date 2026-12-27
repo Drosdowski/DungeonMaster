@@ -26,6 +26,19 @@ CGrpHeld* CGame::GetHeroes()
 	return m_pMap ? m_pMap->GetHeroes() : NULL;
 }
 
+void CGame::AddSound(GameEvents& events, Sound sound, VEKTOR source)
+{
+	VEKTOR hero = GetHeroes()->GetVector();
+	if (source.z != hero.z) return; // andere Ebene
+
+	int distance = abs(source.x - hero.x) + abs(source.y - hero.y);
+	TRACE("Sound %d aus Feld %d,%d Entfernung %d\n", (int)sound, source.x, source.y, distance);
+	if (distance > HEARING_RANGE) return;
+
+	int volume = distance <= 1 ? 1000 : 1000 * (HEARING_RANGE + 1 - distance) / HEARING_RANGE;
+	events.sounds.push_back({ sound, volume });
+}
+
 GameEvents CGame::Tick(bool executeMove)
 {
 	GameEvents events;

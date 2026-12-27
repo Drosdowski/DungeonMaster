@@ -504,7 +504,7 @@ void CDMView::InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nex
 			port->setOpen(CTeleporter::Active, 0);
 			if (port->Trigger(m_pRaumView->GetMap(), target, true)) {
 				GameEvents events;
-				events.sounds.push_back(Sound::Teleporting);
+				events.sounds.push_back({ Sound::Teleporting, 1000 });
 				PlaySounds(events);
 			}
 			if (activeActuator->Action() == -1 && nextActuator->Action() == -1)
@@ -1043,8 +1043,15 @@ static const char* SoundName(Sound sound)
 
 void CDMView::PlaySounds(const GameEvents& events)
 {
-	for (Sound sound : events.sounds) {
-		GetDocument()->PlayDMSound(std::string("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-") + SoundName(sound) + ".mp3");
+	// Es kann nur ein Ton gleichzeitig laufen: den lautesten nehmen
+	const SoundEvent* loudest = NULL;
+	for (const SoundEvent& event : events.sounds) {
+		if (!loudest || event.volume >= loudest->volume) {
+			loudest = &event;
+		}
+	}
+	if (loudest) {
+		GetDocument()->PlayDMSound(std::string("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-") + SoundName(loudest->sound) + ".mp3", loudest->volume);
 	}
 }
 

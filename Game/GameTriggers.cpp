@@ -201,7 +201,7 @@ void CGame::TriggerTeleport(CField* pTargetField, CActuator::ActionTypes type, b
 			if (criticalWeightBreached) {
 				pTeleport->setOpen(CTeleporter::Active, 0);
 				if (pTeleport->Trigger(m_pMap.get(), pTargetField->HolePos(), triggerRotate)) {
-					events.sounds.push_back(Sound::Teleporting);
+					AddSound(events, Sound::Teleporting, pTargetField->HolePos());
 				}
 			}
 			break;
@@ -210,7 +210,7 @@ void CGame::TriggerTeleport(CField* pTargetField, CActuator::ActionTypes type, b
 				pTeleport->toggleOpen();
 				if (pTeleport->isOpen()) {
 					if (pTeleport->Trigger(m_pMap.get(), pTargetField->HolePos(), triggerRotate)) {
-						events.sounds.push_back(Sound::Teleporting);
+						AddSound(events, Sound::Teleporting, pTargetField->HolePos());
 					}
 				}
 			}
@@ -222,7 +222,7 @@ void CGame::TriggerTeleport(CField* pTargetField, CActuator::ActionTypes type, b
 			break;
 		case CActuator::Hold:
 			if (pTeleport->Trigger(m_pMap.get(), pTargetField->HolePos(), triggerRotate)) {
-				events.sounds.push_back(Sound::Teleporting);
+				AddSound(events, Sound::Teleporting, pTargetField->HolePos());
 			}
 			break;
 		}
@@ -302,7 +302,7 @@ void CGame::CheckOtherDelays(VEKTOR fieldPos, GameEvents& events) {
 			tele->decreaseOpenDelay();
 			if (tele->openDelayDone()) {
 				if (tele->Trigger(m_pMap.get(), fieldPos, true)) {
-					events.sounds.push_back(Sound::Teleporting);
+					AddSound(events, Sound::Teleporting, fieldPos);
 				}
 			}
 		}
@@ -341,7 +341,7 @@ void CGame::TeleportAll(VEKTOR heroPos, GameEvents& events) {
 			pTeleporter->getScope() == TeleporterAttributes::Scope::All) {
 
 			if (pTeleporter->Trigger(m_pMap.get(), heroPos, false)) {
-				events.sounds.push_back(Sound::Teleporting);
+				AddSound(events, Sound::Teleporting, heroPos);
 			}
 		}
 

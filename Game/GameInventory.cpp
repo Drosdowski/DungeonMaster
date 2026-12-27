@@ -44,12 +44,12 @@ GameEvents CGame::UseItemOnMouth()
 				if (misc->GetSubtype() > 0) {
 					hero->Trinken(50);
 					misc->SetSubtype(misc->GetSubtype() - 1);
-					events.sounds.push_back(Sound::Swallowing);
+					AddSound(events, Sound::Swallowing, GetHeroes()->GetVector());
 				}
 			}
 			else {
 				hero->Essen(50);
-				events.sounds.push_back(Sound::Swallowing);
+				AddSound(events, Sound::Swallowing, GetHeroes()->GetVector());
 				heroes->EmptyHand();
 				delete item; // destroy permanently!
 			}
@@ -74,7 +74,7 @@ GameEvents CGame::UseItemOnMouth()
 		default:
 			break;
 		}
-		events.sounds.push_back(Sound::Swallowing);
+		AddSound(events, Sound::Swallowing, GetHeroes()->GetVector());
 		att.type = CPotionAttributes::PotionType::Empty;
 		potion->MakePotion(att);
 	}
@@ -89,7 +89,7 @@ GameEvents CGame::UseFountain()
 
 	if (!item) {
 		hero->Trinken(50); // todo amount drink?
-		events.sounds.push_back(Sound::Swallowing);
+		AddSound(events, Sound::Swallowing, GetHeroes()->GetVector());
 	}
 	else if (item->getItemType() == CItem::MiscItem) {
 		CMiscellaneous* container = (CMiscellaneous*)item;
