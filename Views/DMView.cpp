@@ -1060,9 +1060,6 @@ void CDMView::FrameZeichnen(CDC* pDC) {
 					if (pItemMainHand->getItemType() == CItem::WeaponItem) {
 						index = ((CWeapon*)pItemMainHand)->GetType();
 					}
-					else if (pItemMainHand->GetGroup() == CItem::Throwable) {
-						index = ((CMiscellaneous*)pItemMainHand)->GetType(); // TODO all throwable item besides weapon: rock, bombs
-					}
 					else if (pItemMainHand->GetGroup() == CItem::Climb) {
 						index = CLIMBINDEX;
 					}

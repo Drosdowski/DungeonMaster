@@ -32,6 +32,10 @@ CBitmap* CDoorPic::GetDoorFrontPic(CDoor* pDoor, int ebene) {
 
 	if (ebene > 0)
 	{
+		// nur Holztüren haben ein Trümmerbild, bei anderen bleibt der leere Rahmen
+		if (pDoor->getState() == CDoor::DESTROYED && pDoor->getType() != CDoorAttributes::DoorType::Wood)
+			return NULL;
+
 		if (pDoor->getType() == CDoorAttributes::DoorType::Iron)
 		{
 			switch (pDoor->getOrnate()) {				

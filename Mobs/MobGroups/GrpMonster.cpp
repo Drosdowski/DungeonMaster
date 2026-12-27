@@ -94,7 +94,7 @@ bool CGrpMonster::Altern(CField* field)
 	{
 		CMonster* pMonster = (CMonster*)m_pMember[i];
 		if (pMonster) {
-			didHurt = didHurt || pMonster->Altern();
+			didHurt = pMonster->Altern() || didHurt;
 			if (!pMonster->isAlive())
 			{
 				CMagicMissile* dust = new CMagicMissile(CMagicMissile::MagicMissileType::Dust, pMonster->GetSize(), field->HolePos());

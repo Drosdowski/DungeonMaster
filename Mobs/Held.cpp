@@ -142,23 +142,17 @@ bool CHeld::Altern()
 			m_iReceivedDmg = 0;
 		}
 
-		WerteTemporaerAendern(0.1, 1, 0.1);
 		if (footWaterAktiv) {
 			m_iFood--;
 			m_iWater--;
 		}
-		if (m_iFood < 50)
-			WerteTemporaerAendern(0, -2, 0);
-		if (m_iWater < 50)
-			WerteTemporaerAendern(0, -2, 0);
-		if (m_iFood < 15)
-			WerteTemporaerAendern(0, -4, 0);
-		if (m_iWater < 15)
-			WerteTemporaerAendern(0, -4, 0);
-		if (m_ST.Aktuell <= 0)
-		{
-			m_HP.Aktuell = 0;
-		}
+		double stamina = 1;              // Erholung
+		if (m_iFood < 50)  stamina -= 2;
+		if (m_iWater < 50) stamina -= 2;
+		if (m_iFood < 15)  stamina -= 4;
+		if (m_iWater < 15) stamina -= 4;
+		WerteTemporaerAendern(0.1, stamina, 0.1);
+
 		if (m_delay > 0) {
 			m_delay--;
 		}
@@ -178,6 +172,9 @@ void CHeld::WerteSetzen(double hp, double st, double ma) {
 void CHeld::WerteTemporaerAendern(double hp, double st, double ma)
 {
 	m_HP.Aktuell = min(max(hp + m_HP.Aktuell, 0), HPMax());
+	if (st < 0 && m_ST.Aktuell <= 0) {
+		m_HP.Aktuell = max(m_HP.Aktuell + st / 20.0, 0);
+	}
 	m_ST.Aktuell = min(max(st + m_ST.Aktuell, 0), STMax());
 	m_MA.Aktuell = min(max(ma + m_MA.Aktuell, 0), MAMax());
 }
@@ -219,7 +216,7 @@ int CHeld::CalcDmg(CWeapon* weapon, CAttackConst ac, CMonsterConst mc, int level
 			d7_damage_coefficient = rand() % 3;
 		}
 		if (d7_damage_coefficient == 0) {
-			m_ST.Aktuell -= (rand() % 1 + 2);
+			WerteTemporaerAendern(0, -(rand() % 1 + 2), 0);
 			return 0;
 		}
 		else {
@@ -243,7 +240,7 @@ int CHeld::CalcDmg(CWeapon* weapon, CAttackConst ac, CMonsterConst mc, int level
 
 		//int d0_skillRef = rand() % 64;
 		//nt d1_mastery todo skill mastery + 10
-		m_ST.Aktuell -= (rand() % 3 + 4);
+		WerteTemporaerAendern(0, -(rand() % 3 + 4), 0);
 
 		return (int)d7_damage_coefficient;
 	}

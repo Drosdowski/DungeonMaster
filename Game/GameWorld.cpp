@@ -25,7 +25,23 @@ void CGame::MoveAnythingNearby(GameEvents& events)
 
 	for (VEKTOR pos : area) {
 		TeleportAll(pos, events);
-		MoveMonsters(pos, events);
+	}
+
+	// Erst die Gruppen einsammeln, damit jede nur einmal pro Tick an die Reihe kommt
+	std::vector<std::pair<VEKTOR, CGrpMonster*>> groups;
+	for (VEKTOR pos : area) {
+		CGrpMonster* group = map->GetField(pos)->GetMonsterGroup();
+		if (group) {
+			groups.push_back({ pos, group });
+		}
+	}
+	for (const auto& entry : groups) {
+		if (map->GetField(entry.first)->GetMonsterGroup() == entry.second) {
+			MoveMonsters(entry.first, events);
+		}
+	}
+
+	for (VEKTOR pos : area) {
 		MoveDoors(pos, events);
 		PrepareMoveObjects(pos);
 		CheckFlyingItemCollisions(pos);
