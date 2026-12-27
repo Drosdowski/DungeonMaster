@@ -77,6 +77,8 @@ bool CGame::MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* 
 	COMPASS_DIRECTION topMissileDir = topMissile->GetDirection();
 	CField* newField = field;
 	CDoor* pDoor = NULL;
+	VEKTOR impact = position; // Ort der Explosion
+	CGrpMonster* pImpactGroup = pGroupMonster;
 	// if (!topMissile->HasMovedThisTick()) {
 
 	SUBPOS_ABSOLUTE newPos = CHelpfulValues::FindNextSubposWithoutFieldChange(posAbs, topMissile->m_flyForce);
@@ -145,13 +147,17 @@ bool CGame::MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* 
 			topMissile->SetDone();
 			return true;
 		}
-		pDoor = newField->HoleDoor();
-		if (pDoor && !newField->BlockedToWalk()) {
-			// Bei Tür noch bewegen, und dann Bumm - Bei Wand sofort.
-			field->TakeMissile(posAbs, topMissile);
-			topMissile->SetDirection(topMissileDir);
-			newPos = CHelpfulValues::FindNextSubposWithoutFieldChange(posAbs, VEKTOR{ -topMissile->m_flyForce.x, -topMissile->m_flyForce.y, 0 });
-			newField->CastMissile(topMissile, newPos);
+		// Geschlossene Tür: erst ins Türfeld fliegen und dort explodieren (bei Wand sofort davor).
+		if (!hitsPlayer && !pHittedMonster && newField->BlockedToWalk()) {
+			pDoor = newField->HoleDoor();
+			if (pDoor) {
+				field->TakeMissile(posAbs, topMissile);
+				topMissile->SetDirection(topMissileDir);
+				newPos = CHelpfulValues::FindNextSubposWithoutFieldChange(posAbs, VEKTOR{ -topMissile->m_flyForce.x, -topMissile->m_flyForce.y, 0 });
+				newField->CastMissile(topMissile, newPos);
+				impact = VEKTOR{ position.x + sign(topMissile->m_flyForce.x), position.y + sign(topMissile->m_flyForce.y), position.z };
+				pImpactGroup = newField->GetMonsterGroup();
+			}
 		}
 	}
 
@@ -162,11 +168,11 @@ bool CGame::MoveMissile(VEKTOR position, SUBPOS_ABSOLUTE posAbs, CMagicMissile* 
 		if (topMissile->GetType() == CMagicMissile::Fireball || topMissile->GetType() == CMagicMissile::Lightning)
 		{
 			events.sounds.push_back(Sound::ExplodingFireball);
-			if (CHelpfulValues::VectorEqual(position, posHero)) {
-				pGrpHeld->DoDamage(topMissile->GetStrength() * 10, 0, position, true);
+			if (CHelpfulValues::VectorEqual(impact, posHero)) {
+				pGrpHeld->DoDamage(topMissile->GetStrength() * 10, 0, impact, true);
 			}
-			else if (pGroupMonster) {
-				pGroupMonster->DoDamage(topMissile->GetStrength() * (rand() % 6 + 1), 0, position, true);
+			else if (pImpactGroup) {
+				pImpactGroup->DoDamage(topMissile->GetStrength() * (rand() % 6 + 1), 0, impact, true);
 			}
 		}
 		else if (topMissile->GetType() == CMagicMissile::Poison || topMissile->GetType() == CMagicMissile::PoisonBlob || topMissile->GetType() == CMagicMissile::AntiMagic || topMissile->GetType() == CMagicMissile::OpenDoor) {
