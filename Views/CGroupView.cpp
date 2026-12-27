@@ -36,7 +36,7 @@ void CGroupView::DrawGroup(CDC* pDC, DMMode iModus, CGrpHeld* pGrpHeld)
 				case (DEFAULT):
 				case (ASLEEP):
 				{
-					DrawName(pHeroToDraw->isActive(), i, pHeroToDraw->getName());
+					DrawName(pHeroToDraw == pGrpHeld->GetActiveHero(), i, pHeroToDraw->getName());
 					DrawHands(pHeroToDraw);
 					break;
 				}
@@ -48,7 +48,7 @@ void CGroupView::DrawGroup(CDC* pDC, DMMode iModus, CGrpHeld* pGrpHeld)
 					}
 					else {
 						DrawHands(pHeroToDraw);
-						DrawName(pHeroToDraw->isActive(), i, pHeroToDraw->getName());
+						DrawName(pHeroToDraw == pGrpHeld->GetActiveHero(), i, pHeroToDraw->getName());
 					}
 					break;
 				}
@@ -104,14 +104,9 @@ void CGroupView::DrawValues(CHeld* pHeld)
 
 void CGroupView::DrawName(bool aktiv, int index, CString strName)
 {
-	if (aktiv)
-		m_pDC->SetTextColor(GELB);
-	else
-		m_pDC->SetTextColor(HELLBRAUN);
-	m_pDC->SetBkColor(DUNKELGRAU);
 	int x = (index - 1) * 138;
-	//pDC->ExtTextOut(x + 4, -2, ETO_CLIPPED | ETO_OPAQUE, CRect(x, 0, x + 78, 14), strName, NULL);
-	m_pPictures->DrawFontText(m_pDC, x, -2, strName, false);
+	m_pDC->SetBkColor(DUNKELGRAU);
+	m_pPictures->DrawFontText(m_pDC, x, -2, strName, false, aktiv ? GELB : HELLBRAUN);
 }
 
 void CGroupView::DrawHands(CHeld* pHeld)

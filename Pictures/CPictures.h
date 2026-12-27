@@ -36,7 +36,7 @@ public:
 	void DrawBackback(CDC* pDC, CGrpHeld* pGrpHelden);
 	void DrawSymbol(CDC* pDC, int heldIndex, SUBPOS relPos);
 	void DrawArrow(CDC* pDC, int index);
-	void DrawFontText(CDC* pDC, int x, int y, CString text, bool darkFont);
+	void DrawFontText(CDC* pDC, int x, int y, CString text, bool darkFont, COLORREF color = CLR_INVALID);
 	void DrawHand(CDC* pDC, CHeld* pHeld, int index);
 
 private:

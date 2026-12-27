@@ -40,7 +40,8 @@ enum class Sound
 	FallingAndDying,
 	Teleporting,
 	BlowHorn,
-	WarCry
+	WarCry,
+	Swallowing
 };
 
 // Was in einem Tick passiert ist; Ton, Timer und Grafik bleiben Sache der View.
@@ -73,6 +74,16 @@ public:
 	GameEvents Tick(bool executeMove);
 	GameEvents DoActionForChosenHero(CGrpHeld* heroes, int actionId);
 	void OnTrigger();
+
+	// Inventar und Items des aktiven Champions
+	void ActivateHero(int heroId);
+	GameEvents UseItemOnMouth(); // essen oder trinken
+	GameEvents UseFountain();    // trinken oder Gefäß füllen
+	void SwapBackpackSlot(int slot);
+	void SwapContainerSlot(int slot); // Behälter in der Aktionshand
+	void SwapHeroHand(int hand, int heroId);
+	void Sleep();
+	void Save();
 
 	CField* ChangeFieldWithTeleporter(CField*& field, SUBPOS_ABSOLUTE& subPos, COMPASS_DIRECTION& direction);
 	CField* ChangeFieldWithStairs(CField* field, CMovingObject* object, SUBPOS_ABSOLUTE& subPos);

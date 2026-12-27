@@ -282,44 +282,13 @@ void CDMView::ParseClickDoorButton(CPoint point, CField* FeldVorHeld) {
 	}
 }
 
-bool CDMView::ParseClickFountain(CGrpHeld* grpHelden) {
-	CHeld* activeHero = grpHelden->GetActiveHero();
-	CItem* itemInHand = grpHelden->GetItemInHand();
-
-	if (itemInHand == NULL) {
-		// Hand leer = trinken
-		activeHero->Trinken(50); // todo amount drink?
-		return true; // sound
-	}
-	else {
-		// item in hand füllen
-		if (itemInHand->getItemType() == CItem::MiscItem) {
-			CMiscellaneous* container = (CMiscellaneous*)itemInHand;
-			if (container->GetIndex() == 11 && container->GetSubtype() < 3) {
-				// Waterskin todo empty flask
-				container->SetSubtype(3); // change to full
-			}
-		}
-		else if (itemInHand->getItemType() == CItem::PotionItem) {
-			CPotion* potion = (CPotion*)itemInHand;
-			CPotionAttributes att = potion->GetAttributes();
-			if (att.type == CPotionAttributes::Empty)
-			{
-				att.type = CPotionAttributes::Water;
-				potion->MakePotion(att);
-			}
-		}
-		return false;
-	}
-}
 
 
 void CDMView::ParseClickPortrait(CPoint point) {
 	int heroID = CScreenCoords::CheckHitHeroes(point);
 	if (heroID > 0)
 	{
-		CGrpHeld* grpHelden = m_pRaumView->GetHeroes();
-		grpHelden->Aktiviere(heroID);
+		m_pGame->ActivateHero(heroID);
 	}
 }
 
@@ -334,10 +303,10 @@ bool CDMView::ParseClickPortraitHands(CPoint point, bool backpackMode) {
 
 		CGrpHeld* grpHelden = m_pRaumView->GetHeroes();
 		CHeld* clickedHero = grpHelden->GetHero(heroId);
-		if ((clickedHero == NULL) || (clickedHero->isActive() && backpackMode))
+		if ((clickedHero == NULL) || (backpackMode && clickedHero == grpHelden->GetActiveHero()))
 			return false; // Hände durch Portrait überdeckt.
 
-		grpHelden->PutGetItem(handOfHeroId, heroId);
+		m_pGame->SwapHeroHand(handOfHeroId, heroId);
 
 		return true;
 	}
@@ -437,10 +406,7 @@ bool CDMView::ParseClickActuator(CPoint point, std::deque<CActuator*>& actuators
 			else if (type == CActuator::Storage || type == CActuator::Inactive)
 			{
 				if (currentActuator->GetGraphic() == 11) {
-					if (ParseClickFountain(grpHelden)) {
-						CDMDoc* pDoc = (CDMDoc*)GetDocument();
-						pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-Swallowing.mp3");
-					}
+					PlaySounds(m_pGame->UseFountain());
 				}
 				else {
 					if (itemInHand == NULL) {
@@ -747,137 +713,44 @@ void CDMView::OnLButtonDown(UINT nFlags, CPoint point)
 void CDMView::ParseClickBackpack(CPoint point) {
 	CGrpHeld* grpHelden = m_pRaumView->GetHeroes();
 	CHeld* pHeld = grpHelden->GetActiveHero();
-	CItem* itemInMainHand = grpHelden->GetItemInHand();
-	CDMDoc* pDoc = (CDMDoc*)GetDocument();
+	CItem* itemInHand = grpHelden->GetItemInHand();
 	if (CScreenCoords::CheckHitEye(point))
 		pHeld->SetBackpackLooking(true);
-	else if (itemInMainHand && CScreenCoords::CheckHitMouth(point))
-	{
-		CWeapon* weapon = NULL;
-		if (itemInMainHand->getItemType() == CItem::ItemType::MiscItem) {
-			CMiscellaneous* misc = (CMiscellaneous*)itemInMainHand;
-			if (misc && misc->GetGroup() == CMiscellaneous::ItemGroup::Consumable) {
-				if (misc->GetType() == CMiscellaneousAttributes::MiscItemType::Water) {
-					if (misc->GetSubtype() > 0) {
-						pHeld->Trinken(50);
-						pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-Swallowing.mp3");
-						misc->SetSubtype(misc->GetSubtype() - 1);
-					}
-				}
-				else {
-					pHeld->Essen(50);
-					pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-Swallowing.mp3");
-					grpHelden->EmptyHand();
-					delete itemInMainHand; // destroy permanently!
-				}
-			}
-		}
-		else if (itemInMainHand->getItemType() == CItem::ItemType::PotionItem) {
-			// drink potions
-			CPotion* potion = (CPotion*)itemInMainHand;
-			CPotionAttributes att = potion->GetAttributes();
-			switch (potion->GetType())
-			{
-			case CPotionAttributes::Vi:
-				pHeld->WerteTemporaerAendern(att.power * 10, 0, 0);
-				att.power = 0;
-				break;
-			case CPotionAttributes::Ma:
-				pHeld->WerteTemporaerAendern(0, att.power * 10, 0);
-				att.power = 0;
-				break;
-			case CPotionAttributes::Water:
-				pHeld->Trinken(50);
-				break;
-			default:
-				break;
-			}
-			pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-Swallowing.mp3");
-			att.type = CPotionAttributes::PotionType::Empty;
-			potion->MakePotion(att);
-		}
+	else if (itemInHand && CScreenCoords::CheckHitMouth(point)) {
+		PlaySounds(m_pGame->UseItemOnMouth());
+		return; // das Item kann jetzt gelöscht sein
 	}
 	else if (CScreenCoords::CheckHitSleep(point)) {
-		grpHelden->SetzeModus(ASLEEP);
+		m_pGame->Sleep();
 		SetTimer(7, 20, NULL);
 	}
 	else if (CScreenCoords::CheckHitSave(point)) {
-		m_pRaumView->GetMap()->SaveGame(grpHelden);
+		m_pGame->Save();
 	}
 	else {
-		// todo refaktorieren mit PutGetItem()
 		int slot = CScreenCoords::CheckHitBackpackSlots(point);
 		if (slot >= 0) {
-			SwitchBackpackItem(itemInMainHand, slot, grpHelden);
+			m_pGame->SwapBackpackSlot(slot);
 		}
 		else {
 			CItem* pItem = pHeld->GetItemCarrying(1);
 			if (pItem && pItem->getItemType() == CItem::ContainerItem) {
 				slot = CScreenCoords::CheckHitContainerSlots(point);
 				if (slot >= 0) {
-					SwitchContainerItem(itemInMainHand, slot, grpHelden, (CContainer*)pItem);
+					m_pGame->SwapContainerSlot(slot);
 				}
 			}
 		}
 	}
-	if (itemInMainHand && itemInMainHand->getItemType() == CItem::ContainerItem) {
+	if (itemInHand && itemInHand->getItemType() == CItem::ContainerItem) {
 		int slot = CScreenCoords::CheckHitContainerSlots(point);
 		if (slot >= 0) {
-			SwitchBackpackItem(itemInMainHand, slot, grpHelden);
+			m_pGame->SwapBackpackSlot(slot);
 		}
 	}
 }
 
-void CDMView::SwitchBackpackItem(CItem* itemInMainHand, int slot, CGrpHeld* grpHelden) {
-	CHeld* pHeld = grpHelden->GetActiveHero();
-	CItem* newItemInHandToGet = NULL;
 
-	if (itemInMainHand && itemInMainHand->CheckGroup(slot, itemInMainHand->GetGroup()))
-	{
-		newItemInHandToGet = pHeld->SwitchItemAt(slot, itemInMainHand);
-	}
-	else if (!itemInMainHand) {
-		newItemInHandToGet = pHeld->GetItemCarrying(slot);
-	}
-	else {
-		// not allowed
-		return;
-	}
-	grpHelden->EmptyHand();
-	if (newItemInHandToGet == NULL) {
-		// ablegen - passt.
-	}
-	else {
-		// tauschen		
-		grpHelden->TakeItemInHand(newItemInHandToGet);
-		if (!itemInMainHand)
-			pHeld->RemoveItemCarrying(slot);
-
-	}
-}
-
-void CDMView::SwitchContainerItem(CItem* itemInMainHand, int slot, CGrpHeld* grpHelden, CContainer* pContainer) {
-	CItem* newItemInHandToGet = NULL;
-
-	if (itemInMainHand)
-	{
-		newItemInHandToGet = pContainer->SwitchItemAt(slot, itemInMainHand);
-	}
-	else {
-		newItemInHandToGet = pContainer->GetItemCarrying(slot);
-	}
-	grpHelden->EmptyHand();
-	if (newItemInHandToGet == NULL) {
-		// ablegen - passt.
-	}
-	else {
-		// tauschen		
-		grpHelden->TakeItemInHand(newItemInHandToGet);
-		if (!itemInMainHand)
-			pContainer->RemoveItemCarrying(slot);
-
-	}
-}
 
 
 void CDMView::OnRButtonDown(UINT nFlags, CPoint point)
@@ -1159,6 +1032,7 @@ static const char* SoundName(Sound sound)
 	case Sound::MoveScreamer: return "Move(Screamer-Rockpile-MagentaWorm-PainRat-Ruster-GiantScorpion-Oitu)";
 	case Sound::MoveSkeleton: return "Move(Skeleton)";
 	case Sound::MoveSwampSlime: return "Move(SwampSlime-WaterElemental)";
+	case Sound::Swallowing: return "Swallowing";
 	case Sound::WarCry: return "WarCry";
 	case Sound::BlowHorn: return "BlowingHornOfFear";
 	case Sound::Teleporting: return "Teleporting";

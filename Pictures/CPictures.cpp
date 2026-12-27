@@ -422,7 +422,7 @@ void CPictures::DrawText(CDC* pDC, int x, int y, CString text, int h, COLORREF f
 	DeleteObject(hFont);
 }
 
-void CPictures::DrawFontText(CDC* pDC, int x, int y, CString text, bool darkFont) {
+void CPictures::DrawFontText(CDC* pDC, int x, int y, CString text, bool darkFont, COLORREF color) {
 	CDC tmpdc;
 	tmpdc.CreateCompatibleDC(pDC);
 	text = text.MakeUpper();
@@ -439,6 +439,12 @@ void CPictures::DrawFontText(CDC* pDC, int x, int y, CString text, bool darkFont
 			CBitmap* bmpLetter = darkFont ? GetScrollFontLetter(pDC, letter) : GetOrigFontLetter(pDC, letter);
 			if (bmpLetter) {
 				tmpdc.SelectObject(bmpLetter);
+				if (color != CLR_INVALID) {
+					for (int px = 0; px < xz; px++)
+						for (int py = 0; py < yz; py++)
+							if (tmpdc.GetPixel(px, py) != GANZDUNKELGRAU)
+								tmpdc.SetPixelV(px, py, color);
+				}
 				CPoint pos = { x + 12 * currentIndex, y };
 
 				pDC->TransparentBlt(pos.x, pos.y, xz, yz, &tmpdc, 0, 0, xz, yz, GANZDUNKELGRAU);

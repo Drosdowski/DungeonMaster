@@ -136,6 +136,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Game\Game.cpp" />
+    <ClCompile Include="Game\GameInventory.cpp" />
     <ClCompile Include="Game\GameItems.cpp" />
     <ClCompile Include="Game\GameMonsters.cpp" />
     <ClCompile Include="Game\GameParty.cpp" />

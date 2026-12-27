@@ -112,7 +112,6 @@ private:
 	void ParseClickAir(CPoint point);
 	bool ParseClickActuator(CPoint point, std::deque<CActuator*>& actuators, COMPASS_DIRECTION dir, CSize size);
 	void ParseClickDoorButton(CPoint point, CField* FeldVorHeld);
-	bool ParseClickFountain(CGrpHeld* grpHelden);
 	// void ParseClickMirror(CPoint point, CField* FeldVorHeld);
 
 	void InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nextActuator);
@@ -122,8 +121,6 @@ private:
 	// Spells
 	void CastMagicMissile(CMagicMissile::MagicMissileType missileType, int size);
 private:
-	void SwitchBackpackItem(CItem* itemInMainHand, int slot, CGrpHeld* grpHelden);
-	void SwitchContainerItem(CItem* itemInMainHand, int slot, CGrpHeld* grpHelden, CContainer* pContainer);
 	int GetDataId(CItem* item);
 	int calcDataId(int sheet, int offset);
 
