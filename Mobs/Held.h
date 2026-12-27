@@ -96,6 +96,10 @@ public:
 	int* getSpell() { return m_spell; }
 
 private:
+	static const int STAMINA_INTERVAL = 32; // Ticks, ca. 5 s
+	static const int STAMINA_REGEN = 5;     // intern, = 0,5 Anzeige
+	int m_staminaTicks = 0;
+
 	bool m_bBackpackLooking;
 	int m_iEating;
 	COLORREF m_Farbe;

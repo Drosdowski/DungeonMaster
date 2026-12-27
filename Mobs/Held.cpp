@@ -146,12 +146,17 @@ bool CHeld::Altern()
 			m_iFood--;
 			m_iWater--;
 		}
-		double stamina = 1;              // Erholung
-		if (m_iFood < 50)  stamina -= 2;
-		if (m_iWater < 50) stamina -= 2;
-		if (m_iFood < 15)  stamina -= 4;
-		if (m_iWater < 15) stamina -= 4;
-		WerteTemporaerAendern(0.1, stamina, 0.1);
+		WerteTemporaerAendern(0.1, 0, 0.1);   // HP und Mana wie bisher
+
+		if (++m_staminaTicks >= STAMINA_INTERVAL) {
+			m_staminaTicks = 0;
+			double stamina = 1;
+			if (m_iFood < 50)  stamina -= 2;
+			if (m_iWater < 50) stamina -= 2;
+			if (m_iFood < 15)  stamina -= 4;
+			if (m_iWater < 15) stamina -= 4;
+			WerteTemporaerAendern(0, stamina * STAMINA_REGEN, 0);
+		}
 
 		if (m_delay > 0) {
 			m_delay--;
