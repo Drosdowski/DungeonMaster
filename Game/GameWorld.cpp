@@ -17,8 +17,8 @@ void CGame::MoveAnythingNearby(GameEvents& events)
 	CDungeonMap* map = GetMap();
 
 	std::vector<VEKTOR> area;
-	for (int i = max(hero.x - 4, 0); i < min(hero.x + 4, map->GetMaxWidth(hero.z)); i++) {
-		for (int j = max(hero.y - 4, 0); j < min(hero.y + 4, map->GetMaxHeight(hero.z)); j++) {
+	for (int i = 0; i < map->GetMaxWidth(hero.z); i++) {
+		for (int j = 0; j < map->GetMaxHeight(hero.z); j++) {
 			area.push_back(VEKTOR{ i, j, hero.z });
 		}
 	}

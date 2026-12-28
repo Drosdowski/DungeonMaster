@@ -228,7 +228,9 @@ bool CGame::UseWallActuator(std::deque<CActuator*>& actuators, COMPASS_DIRECTION
 }
 
 void CGame::InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nextActuator, GameEvents& events) {
-	VEKTOR target = activeActuator->GetActionTarget() == CActuator::ActionTarget::Remote ? activeActuator->GetTarget() : nextActuator->GetTarget();
+	// nextActuator ist NULL, wenn ein volles Gate auslöst
+	VEKTOR target = activeActuator->GetActionTarget() == CActuator::ActionTarget::Remote || !nextActuator
+		? activeActuator->GetTarget() : nextActuator->GetTarget();
 	CField* pTargetField = GetMap()->GetField(target);
 	std::deque<CActuator*> pTargetActuators;
 	CDoor* door;
@@ -253,7 +255,7 @@ void CGame::InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nextA
 		if (activeActuator->GetActionType() == CActuator::Hold) pit->Open(0); // triggered by Gate
 		if (activeActuator->GetActionType() == CActuator::Clear) {
 			pit->Close(0);
-			if (activeActuator->Action() == -1 && nextActuator->Action() == -1)
+			if (nextActuator && activeActuator->Action() == -1 && nextActuator->Action() == -1)
 			{
 				// reactivate with delay
 				pit->Open(nextActuator->GetDelay());
@@ -267,7 +269,7 @@ void CGame::InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nextA
 			if (port->Trigger(GetMap(), target, true)) {
 				AddSound(events, Sound::Teleporting, target);
 			}
-			if (activeActuator->Action() == -1 && nextActuator->Action() == -1)
+			if (nextActuator && activeActuator->Action() == -1 && nextActuator->Action() == -1)
 			{
 				// reactivate with delay
 				port->setOpen(CTeleporter::Inactive, nextActuator->GetDelay());
@@ -284,7 +286,7 @@ void CGame::InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nextA
 			trickwall->Open(0);
 			if (activeActuator->Action() == -1 && (nextActuator == NULL || nextActuator->Action() == -1) && !activeActuator->IsOnceOnly())
 			{
-				trickwall->Close(nextActuator->GetDelay());
+				trickwall->Close((nextActuator ? nextActuator : activeActuator)->GetDelay());
 			}
 		}
 		if (activeActuator->GetActionType() == CActuator::Hold) trickwall->Open(0); // triggered by Gate
@@ -292,7 +294,7 @@ void CGame::InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nextA
 			trickwall->Close(0);
 			if (activeActuator->Action() == -1 && (nextActuator == NULL || nextActuator->Action() == -1) && !activeActuator->IsOnceOnly())
 			{
-				trickwall->Open(nextActuator->GetDelay());
+				trickwall->Open((nextActuator ? nextActuator : activeActuator)->GetDelay());
 			}
 		}
 		break;

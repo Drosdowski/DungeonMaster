@@ -129,6 +129,8 @@ VEKTOR CGame::MonsterMoveOrAttack(CGrpMonster* pGrpMon, GameEvents& events) {
 		}
 	}
 	else {
+		if (absDist > MONSTER_SIGHT) return monPos; // Gruppe noch nicht bemerkt
+
 		int monIndex = pGrpMon->MonsterIndexReadyToAttack();
 		if (monIndex >= 0) {
 			COMPASS_DIRECTION direction = pGrpMon->GetMonster(monIndex)->GetDirection();

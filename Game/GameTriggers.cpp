@@ -25,17 +25,30 @@
 
 void CGame::TriggerActuatorsNearby(GameEvents& events) {
 	VEKTOR held = m_pMap->GetHeroes()->GetVector();
-	for (int i = max(held.x - 4, 0); i < min(held.x + 4, m_pMap->GetMaxWidth(held.z)); i++) {
-		for (int j = max(held.y - 4, 0); j < min(held.y + 4, m_pMap->GetMaxHeight(held.z)); j++) {
-			TriggerPassiveActuators(VEKTOR{ i, j, held.z }, held, events);
+	int width = m_pMap->GetMaxWidth(held.z);
+	int height = m_pMap->GetMaxHeight(held.z);
+
+	// Beim ersten Besuch einer Ebene die Gewichte nur merken: was schon auf einer
+	// Druckplatte liegt, soll sie nicht auslösen.
+	if (m_primedLevels.insert(held.z).second) {
+		for (int i = 0; i < width; i++) {
+			for (int j = 0; j < height; j++) {
+				m_pMap->GetField(VEKTOR{ i, j, held.z })->StoreCurrentWeight(held);
+			}
+		}
+	}
+
+	for (int i = 0; i < width; i++) {
+		for (int j = 0; j < height; j++) {
+			// Gates und Geschosswerfer reagieren weiterhin nur in der Nähe der Gruppe
+			bool nearParty = i >= held.x - 4 && i < held.x + 4 && j >= held.y - 4 && j < held.y + 4;
+			TriggerPassiveActuators(VEKTOR{ i, j, held.z }, held, nearParty, events);
 			CheckOtherDelays(VEKTOR{ i, j, held.z }, events);
-			// todo: Teleporter passiv triggern = prüfen, wer auf dem feld ist, und falls aktiv teleportieren
-			// dafür restliche trigger alle raus !
 		}
 	}
 }
 
-void CGame::TriggerPassiveActuators(VEKTOR fieldPos, VEKTOR heroPos, GameEvents& events) {
+void CGame::TriggerPassiveActuators(VEKTOR fieldPos, VEKTOR heroPos, bool nearParty, GameEvents& events) {
 	CField* field = m_pMap->GetField(fieldPos);
 	std::deque<CActuator*> actuatorsAtPosition;
 
@@ -48,13 +61,13 @@ void CGame::TriggerPassiveActuators(VEKTOR fieldPos, VEKTOR heroPos, GameEvents&
 	}
 
 	if (!actuatorsAtPosition.empty()) {
-		TriggerPassiveActuator(heroPos, field, actuatorsAtPosition[0], events);
+		TriggerPassiveActuator(heroPos, field, actuatorsAtPosition[0], nearParty, events);
 		field->StoreCurrentWeight(heroPos);
 	}
 
 }
 
-void CGame::TriggerPassiveActuator(VEKTOR heroPos, CField* field, CActuator* actuator, GameEvents& events) {
+void CGame::TriggerPassiveActuator(VEKTOR heroPos, CField* field, CActuator* actuator, bool nearParty, GameEvents& events) {
 	if (!actuator->delayDone()) {
 		actuator->decreaseDelay();
 		return;
@@ -80,6 +93,7 @@ void CGame::TriggerPassiveActuator(VEKTOR heroPos, CField* field, CActuator* act
 		}
 		break;
 	case CActuator::Gate:
+		if (!nearParty) return;
 		if (field->BlockedToWalk()) { // Wall => Switch, no Pressure Pad
 			//if (actuator->GetType()  == CActuator::Hold) 
 			return;
@@ -90,7 +104,7 @@ void CGame::TriggerPassiveActuator(VEKTOR heroPos, CField* field, CActuator* act
 		break;
 	case CActuator::MissileShooter:
 	case CActuator::DoubleMissileShooter:
-		if (actuator->IsActive())
+		if (nearParty && actuator->IsActive())
 		{
 			if (isWall) {
 				CMagicMissile::MagicMissileType missileType;

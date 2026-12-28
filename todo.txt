@@ -17,8 +17,6 @@ BUGS
 =================
 items hit player
 
-stamina 0
-
 
 Sounds: switch (wall, floor) - gegenstand fällt (klein, gross)
 
@@ -37,8 +35,7 @@ Monster
 throw ful/potion bomb
 ROPE !! Name?
 
-Bugs:
-- Fackel zurück
-- Warcry macht schaden statt nur angst
-- Rechte Taste in Rucksack schließt nicht sondern legt ab
-- Namen im Zauberreiter
+Namen im Zauberreiter
+
+BUG:
+Werfen über Druckplatte triggert!

@@ -1,6 +1,7 @@
 #pragma once
 #include <deque>
 #include <memory>
+#include <set>
 #include <vector>
 #include "..\Items\CActuator.h"
 #include "..\CalculationHelper\CHelpfulValues.h"
@@ -117,6 +118,7 @@ public:
 	CField* ChangeFieldWithStairs(CField* field, CMovingObject* object, SUBPOS_ABSOLUTE& subPos);
 
 private:
+	static const int MONSTER_SIGHT = 6; // Felder; weiter entfernte Monster verfolgen die Gruppe nicht
 	static const int HEARING_RANGE = 6; // Felder; weiter entfernt ist nichts zu hören
 	void AddSound(GameEvents& events, Sound sound, VEKTOR source);
 
@@ -153,8 +155,8 @@ private:
 	// Trigger
 	void TeleportAll(VEKTOR pos, GameEvents& events);
 	void TriggerActuatorsNearby(GameEvents& events);
-	void TriggerPassiveActuators(VEKTOR fieldPos, VEKTOR heroPos, GameEvents& events);
-	void TriggerPassiveActuator(VEKTOR heroPos, CField* field, CActuator* actuator, GameEvents& events);
+	void TriggerPassiveActuators(VEKTOR fieldPos, VEKTOR heroPos, bool nearParty, GameEvents& events);
+	void TriggerPassiveActuator(VEKTOR heroPos, CField* field, CActuator* actuator, bool nearParty, GameEvents& events);
 	void TriggerTarget(CField* target, CActuator* actuator, boolean breached, GameEvents& events);
 	void TriggerDoor(CField* target, CActuator::ActionTypes type, boolean breached);
 	void TriggerPit(CField* target, CActuator::ActionTypes type, boolean breached);
@@ -169,5 +171,6 @@ private:
 	std::unique_ptr<CMonsterInfos> m_pMonsterInfos;
 	std::unique_ptr<CDungeonMap> m_pMap;
 	CHelpfulValues m_values;
+	std::set<int> m_primedLevels;
 	DIRECTION m_requestedMove = NIX;
 };
