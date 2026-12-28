@@ -83,6 +83,19 @@ public:
 	GameEvents DoActionForChosenHero(CGrpHeld* heroes, int actionId);
 	void OnTrigger();
 
+	// Magie
+	bool SelectCaster(int heroId);
+	void AddRune(int runeId);
+	void UndoRune();
+	void CastSpell();
+
+	// Gruppe
+	void ChooseHeroForAction(int heroId);
+	void PassAction();
+	void RecruitHero(int number);
+	bool ToggleBackpack(); // true: Rucksack wurde geschlossen
+	void WakeUp();
+
 	// Klicks in die Welt
 	bool UseWallActuator(std::deque<CActuator*>& actuators, COMPASS_DIRECTION dir, GameEvents& events); // true: Aktuatoren weiterdrehen
 	void UseFloor(SUBPOS region);
