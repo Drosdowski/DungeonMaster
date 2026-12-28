@@ -49,7 +49,7 @@ void CGame::CastSpell()
 	if (spell[2] == 4 && spell[3] == 4 && spell[4] <= 0) {
 		CastMagicMissile(grpHelden, GetMap(), CMagicMissile::MagicMissileType::Fireball, spell[1]);
 	}
-	else if (spell[2] == 3 && spell[3] == 1 && spell[4] <= 0) {
+	else if (spell[2] == 5 && spell[3] == 1 && spell[4] <= 0) {
 		CastMagicMissile(grpHelden, GetMap(), CMagicMissile::MagicMissileType::Poison, spell[1]);
 	}
 	else if (spell[2] == 3 && spell[3] == 3 && spell[4] == 5) {

@@ -582,7 +582,7 @@ void CDMView::FrameZeichnen(CDC* pDC) {
 			}
 		}
 		else if (phase == SHOW_DAMAGE) {
-			CHeld* pHeld = pGrpHeroes->GetAttackingHero();
+			CHeld* pHeld = pGrpHeroes->GetHeroForAction();
 			if (pHeld)
 			{
 				ActionDamageZeichnen(pDC, pHeld->GetDealingDamage());

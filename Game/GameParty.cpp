@@ -151,17 +151,20 @@ GameEvents CGame::DoActionForChosenHero(CGrpHeld* pGrpHero, int ActionId) {
 						AddSound(events, Sound::AttackSkeleton, GetHeroes()->GetVector());
 						pHero->ReduceStamina(ac.stamina);
 						pGrpHero->setPhaseDelay(ac.fatigue);
-						pGrpHero->setPhase(SHOW_DAMAGE);
+						pGrpHero->setPhase(CHOOSE_HERO);
 					}
 				}
 
 			}
-			else if (attackType == "blowhorn" || ((attackType == "N") && (ActionId == 3))) {
+			// Aktionen, die Monster nur erschrecken (bloße Hand: Aktion 3 = Warcry)
+			else if (attackType == "blowhorn" || attackType == "warcry" || attackType == "calm"
+				|| attackType == "brandish" || attackType == "confuse"
+				|| (attackType == "N" && ActionId == 3)) {
 				if (attackType == "blowhorn")
 				{
 					AddSound(events, Sound::BlowHorn, GetHeroes()->GetVector());
 				}
-				else {
+				else if (attackType == "warcry" || attackType == "N") {
 					// Warcry
 					AddSound(events, Sound::WarCry, GetHeroes()->GetVector());
 				}
@@ -170,7 +173,7 @@ GameEvents CGame::DoActionForChosenHero(CGrpHeld* pGrpHero, int ActionId) {
 				}
 				pHero->ReduceStamina(ac.stamina);
 				pGrpHero->setPhaseDelay(ac.fatigue);
-				pGrpHero->setPhase(SHOW_DAMAGE);
+				pGrpHero->setPhase(CHOOSE_HERO);
 			}
 			else if (attackType == "climb") {
 				CPit* pit = field->HolePit();
@@ -179,7 +182,7 @@ GameEvents CGame::DoActionForChosenHero(CGrpHeld* pGrpHero, int ActionId) {
 					pHero->ReduceStamina(ac.stamina);
 					pGrpHero->setPhaseDelay(ac.fatigue);
 				}
-				pGrpHero->setPhase(SHOW_DAMAGE);
+				pGrpHero->setPhase(CHOOSE_HERO);
 			}
 			else {
 				// Nahkampf!
@@ -190,7 +193,7 @@ GameEvents CGame::DoActionForChosenHero(CGrpHeld* pGrpHero, int ActionId) {
 						pVictims->DoDamage(dmg, 0, myPos, false); // true = Schaden an alle
 						pHero->AttackModeWithDmg(dmg, 0);
 						pHero->ReduceStamina(ac.stamina);
-						pGrpHero->setPhaseDelay(ac.fatigue);
+						pGrpHero->setPhaseDelay(max(3, ac.fatigue)); 
 						pGrpHero->setPhase(SHOW_DAMAGE);
 					}
 					else {
@@ -210,8 +213,10 @@ GameEvents CGame::DoActionForChosenHero(CGrpHeld* pGrpHero, int ActionId) {
 						pDoor->SetState(CDoor::DESTROYED);
 					}
 				}
-				// kein Gegner!
-				pGrpHero->setPhase(CHOOSE_HERO);
+				// kein Gegner: nichts anzuzeigen (sonst Anzeige des Treffers stehen lassen)
+				if (!pVictims) {
+					pGrpHero->setPhase(CHOOSE_HERO);
+				}
 			}
 			pHero->setDelay(max(2, ac.fatigue));
 		}

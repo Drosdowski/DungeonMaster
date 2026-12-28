@@ -174,8 +174,18 @@ bool CGame::UseWallActuator(std::deque<CActuator*>& actuators, COMPASS_DIRECTION
 						}
 						return false;
 					}
-					else if ((data == 0 && nextActuator->GetType() != CActuator::Storage)
-						|| (data > 0 && matchingItemInHand)) {
+					else {
+						// Fackelhalter: nach dem Leeren liegt der Storage-Aktuator nicht mehr oben,
+						// deshalb an dieser Wandseite nach ihm suchen
+						CActuator* storage = NULL;
+						for (CActuator* a : actuatorsAtPosition) {
+							if (a->GetType() == CActuator::Storage) storage = a;
+						}
+						bool fits = storage
+							? itemsInWall.empty() && (storage->GetData() == 0 || storage->GetData() == GetDataId(itemInHand))
+							: data == 0 || matchingItemInHand;
+						if (!fits) return false;
+
 						FeldVorHeld->PutItem(itemInHand, posActuator);
 						grpHelden->EmptyHand();
 						if (!nextActuator->IsOnceOnly()) {

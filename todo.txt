@@ -38,7 +38,6 @@ throw ful/potion bomb
 ROPE !! Name?
 
 Bugs:
-- Zauber 5 -1 (Poison Blob)
 - Fackel zurück
 - Warcry macht schaden statt nur angst
 - Rechte Taste in Rucksack schließt nicht sondern legt ab
