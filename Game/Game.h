@@ -1,4 +1,5 @@
 #pragma once
+#include <deque>
 #include <memory>
 #include <vector>
 #include "..\Items\CActuator.h"
@@ -13,6 +14,7 @@ class CItemInfos;
 class CAttackInfos;
 class CMonsterInfos;
 class CMovingObject;
+class CItem;
 
 // Töne, die die Logik anfordert; abgespielt werden sie von der View.
 enum class Sound
@@ -81,6 +83,13 @@ public:
 	GameEvents DoActionForChosenHero(CGrpHeld* heroes, int actionId);
 	void OnTrigger();
 
+	// Klicks in die Welt
+	bool UseWallActuator(std::deque<CActuator*>& actuators, COMPASS_DIRECTION dir, GameEvents& events); // true: Aktuatoren weiterdrehen
+	void UseFloor(SUBPOS region);
+	void UseAlcove(CField* field, COMPASS_DIRECTION dir);
+	GameEvents ThrowItemInHand(SUBPOS region);
+	void PressDoorButton(CField* field);
+
 	// Inventar und Items des aktiven Champions
 	void ActivateHero(int heroId);
 	GameEvents UseItemOnMouth(); // essen oder trinken
@@ -97,6 +106,11 @@ public:
 private:
 	static const int HEARING_RANGE = 6; // Felder; weiter entfernt ist nichts zu hören
 	void AddSound(GameEvents& events, Sound sound, VEKTOR source);
+
+	// Schalter und Schlösser
+	void InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nextActuator, GameEvents& events);
+	int GetDataId(CItem* item);
+	int calcDataId(int sheet, int offset);
 
 	// Tick und Gruppe
 	void DropInventoryOfDeadHeroes(CGrpHeld* heroes, CField* field);

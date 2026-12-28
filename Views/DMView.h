@@ -114,15 +114,12 @@ private:
 	void ParseClickDoorButton(CPoint point, CField* FeldVorHeld);
 	// void ParseClickMirror(CPoint point, CField* FeldVorHeld);
 
-	void InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nextActuator);
 	void ChangeMouseCursor();
 
 	void Awake();
 	// Spells
 	void CastMagicMissile(CMagicMissile::MagicMissileType missileType, int size);
 private:
-	int GetDataId(CItem* item);
-	int calcDataId(int sheet, int offset);
 
 };
 

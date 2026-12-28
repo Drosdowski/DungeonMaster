@@ -142,6 +142,7 @@
     <ClCompile Include="Game\GameParty.cpp" />
     <ClCompile Include="Game\GameTriggers.cpp" />
     <ClCompile Include="Game\GameWorld.cpp" />
+    <ClCompile Include="Game\GameWorldActions.cpp" />
     <ClCompile Include="Pictures\Creatures\DemonPic.cpp" />
     <ClCompile Include="Pictures\Creatures\AnimatedArmourPic.cpp" />
     <ClCompile Include="Pictures\Creatures\CouatlPic.cpp" />

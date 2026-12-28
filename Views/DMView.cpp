@@ -273,12 +273,8 @@ void CDMView::ParseClickAction(CPoint point) {
 }
 
 void CDMView::ParseClickDoorButton(CPoint point, CField* FeldVorHeld) {
-
-	CDoor* door = FeldVorHeld->HoleDoor();
-	if (door && door->hasButton()) {
-		if (CScreenCoords::CheckHitDoorButton(point)) {
-			door->Toggle();
-		}
+	if (CScreenCoords::CheckHitDoorButton(point)) {
+		m_pGame->PressDoorButton(FeldVorHeld);
 	}
 }
 
@@ -319,311 +315,31 @@ bool CDMView::ParseClickPortraitHands(CPoint point, bool backpackMode) {
 /// </summary>
 /// <param name="point"></param>
 void CDMView::ParseClickAir(CPoint point) {
-	CGrpHeld* grpHelden = m_pRaumView->GetHeroes();
-	CItem* pItemInHand = grpHelden->GetItemInHand();
-	CDMDoc* pDoc = GetDocument();
-	if (pItemInHand != NULL) {
-		SUBPOS airRegionClicked = CScreenCoords::CheckHitAir(point);
-		if (airRegionClicked != NONE) {
-			CField* FeldVorHeld = m_pRaumView->GetMap()->GetField(CHelpfulValues::GetNextFieldKoord(VORWAERTS, grpHelden->GetDirection(), 1, grpHelden->GetVector()));
-			if (FeldVorHeld) {
-				if (FeldVorHeld->BlockedToWalk()) {
-					// skip, nix.
-				}
-				else
-				{
-					COMPASS_DIRECTION grpDir = grpHelden->GetDirection();
-					SUBPOS_ABSOLUTE itemRegionReal = CHelpfulValues::GetRelativeSubPosActive(airRegionClicked, grpDir);
-					VEKTOR force = CHelpfulValues::MakeVektor(grpDir, 6);
-					m_pRaumView->GetMap()->GetField(grpHelden->GetVector())->ThrowItem(pItemInHand, itemRegionReal, force);
-					pDoc->PlayDMSound("C:\\Users\\micha\\source\\repos\\DungeonMaster\\sound\\DMCSB-SoundEffect-Attack(Skeleton-AnimatedArmour-PartySlash).mp3");
-					grpHelden->GetActiveHero()->setDelay(4);
-					grpHelden->EmptyHand();
-				}
-			}
-
-		}
+	SUBPOS region = CScreenCoords::CheckHitAir(point);
+	if (region != NONE) {
+		PlaySounds(m_pGame->ThrowItemInHand(region));
+		ChangeMouseCursor();
 	}
 }
 
 bool CDMView::ParseClickActuator(CPoint point, std::deque<CActuator*>& actuators, COMPASS_DIRECTION dir, CSize size) {
-	CGrpHeld* grpHelden = m_pRaumView->GetHeroes();
+	if (!CScreenCoords::CheckHitDeco(point, size)) return false;
 
-	std::deque<CActuator*> actuatorsAtPosition;
-	COMPASS_DIRECTION pos;
-	for (CActuator* actuator : actuators) {
-		// Alle Aktuatoren sammeln, die an der angeschauten Position sind.
-		pos = actuator->GetPosition();
-		if (pos == dir) {
-			actuatorsAtPosition.push_back(actuator);
-		}
-
-	}
-	if (actuatorsAtPosition.size() > 0)
-		if (CScreenCoords::CheckHitDeco(point, size))
-		{
-			CActuator* currentActuator = actuatorsAtPosition.back();
-			if (!currentActuator->IsActive()) return false;
-
-			CActuator* nextActuator = actuatorsAtPosition.front();
-
-			CActuator::ActuatorType type = currentActuator->GetType();
-			CActuator::ActionTarget actionTarget = currentActuator->GetActionTarget();
-			CItem* itemInHand = grpHelden->GetItemInHand();
-			CField* FeldVorHeld = m_pRaumView->GetMap()->GetField(CHelpfulValues::GetNextFieldKoord(VORWAERTS, grpHelden->GetDirection(), 1, grpHelden->GetVector()));
-			SUBPOS_ABSOLUTE posActuator = (SUBPOS_ABSOLUTE)dir;
-			std::deque<CItem*> itemsInWall = FeldVorHeld->GetItem(posActuator);
-			int data = currentActuator->GetData();
-			bool matchingItemInHand = itemInHand ? data == GetDataId(itemInHand) : NULL;
-
-
-			if (type == CActuator::PressurePadTPCI) {
-				// Schalter, keine Druckplatte, da Klick
-				InvokeRemoteWallActuator(currentActuator, nextActuator);
-				return true; // RotateActuators
-			}
-			else if (type == CActuator::Slot /* || type == 3 */) {
-				// Item Receiver - Lock / ... ?
-				if (matchingItemInHand) {
-					// Match !
-					if (currentActuator->GetActionTarget() == CActuator::Remote) {
-						InvokeRemoteWallActuator(currentActuator, nextActuator);
-					}
-					else assert(false); // todo ...
-
-					if (type == 4)
-					{
-						grpHelden->EmptyHand();
-						delete (itemInHand);
-						ChangeMouseCursor();
-					}
-					if (currentActuator->IsOnceOnly()) {
-						currentActuator->Deactivate();
-					}
-					return true; // RotateActuators
-				}
-			}
-			else if (type == CActuator::Storage || type == CActuator::Inactive)
-			{
-				if (currentActuator->GetGraphic() == 11) {
-					PlaySounds(m_pGame->UseFountain());
-				}
-				else {
-					if (itemInHand == NULL) {
-						CItem* item = FeldVorHeld->TakeItem(posActuator);
-						if (item != NULL) {
-							grpHelden->TakeItemInHand(item);
-							if (!nextActuator->IsOnceOnly()) {
-								// Torch Holder => Empty holder = Item gone
-								//InvokeRemoteActuator(currentActuator, nextActuator);
-								FeldVorHeld->RotateActuators(dir);
-							}
-						}
-						return false;
-					}
-					else if ((data == 0 && nextActuator->GetType() != CActuator::Storage)
-						|| (data > 0 && matchingItemInHand)) {
-						FeldVorHeld->PutItem(itemInHand, posActuator);
-						grpHelden->EmptyHand();
-						if (!nextActuator->IsOnceOnly()) {
-							// Torch Holder => Empty holder = Item gone
-							FeldVorHeld->RotateActuators(dir);
-						}
-						return false;
-					}
-				}
-
-			}
-			else if (type == CActuator::ChampionMirror) {
-				int heroId = data;
-
-				CField* field = m_pRaumView->GetMap()->GetField(grpHelden->GetVector());
-				CString text = field->GetFirstText(0)->GetText();
-				// CBitmap* pic = m_pPictures->DrawHeroPic(data);			
-
-				grpHelden->RessurectHero(text, heroId);
-				currentActuator->Deactivate();
-			}
-			else {
-				// Alkoven & co
-				if (itemInHand == NULL) {
-					if (itemsInWall.size() > 0) {
-						grpHelden->TakeItemInHand(FeldVorHeld->TakeItem(posActuator));
-					}
-				}
-				else {
-					FeldVorHeld->PutItem(itemInHand, posActuator);
-					grpHelden->EmptyHand();
-					if (data > 0 && matchingItemInHand) {
-						InvokeRemoteWallActuator(currentActuator, nextActuator);
-						return true; // RotateActuators
-					}
-				}
-			}
-		}
-	return false;
+	GameEvents events;
+	bool rotate = m_pGame->UseWallActuator(actuators, dir, events);
+	PlaySounds(events);
+	ChangeMouseCursor();
+	return rotate;
 }
 
 
-void CDMView::InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nextActuator) {
-	VEKTOR target = activeActuator->GetActionTarget() == CActuator::ActionTarget::Remote ? activeActuator->GetTarget() : nextActuator->GetTarget();
-	CField* pTargetField = m_pRaumView->GetMap()->GetField(target);
-	std::deque<CActuator*> pTargetActuators;
-	CDoor* door;
-	CPit* pit;
-	CTrickWall* trickwall;
-	CTeleporter* port;
-
-	switch (pTargetField->HoleTyp()) {
-	case FeldTyp::DOOR:
-		door = pTargetField->HoleDoor();
-		if (activeActuator->GetActionType() == CActuator::Toggle) door->Toggle();
-		if (activeActuator->GetActionType() == CActuator::Set) door->Open();
-		if (activeActuator->GetActionType() == CActuator::Hold) door->Open(); // triggered by Gate
-		if (activeActuator->GetActionType() == CActuator::Clear) door->Close();
-		break;
-	case FeldTyp::PIT:
-		pit = pTargetField->HolePit();
-		if (activeActuator->GetActionType() == CActuator::Toggle) pit->Toggle();
-		if (activeActuator->GetActionType() == CActuator::Set) {
-			pit->Close(0);
-		}
-		if (activeActuator->GetActionType() == CActuator::Hold) pit->Open(0); // triggered by Gate
-		if (activeActuator->GetActionType() == CActuator::Clear) {
-			pit->Close(0);
-			if (activeActuator->Action() == -1 && nextActuator->Action() == -1)
-			{
-				// reactivate with delay
-				pit->Open(nextActuator->GetDelay());
-			}
-		}
-		break;
-	case FeldTyp::TELEPORT:
-		port = pTargetField->HoleTeleporter();
-		if (port->getScope() == TeleporterAttributes::None) {
-			port->setOpen(CTeleporter::Active, 0);
-			if (port->Trigger(m_pRaumView->GetMap(), target, true)) {
-				GameEvents events;
-				events.sounds.push_back({ Sound::Teleporting, 1000 });
-				PlaySounds(events);
-			}
-			if (activeActuator->Action() == -1 && nextActuator->Action() == -1)
-			{
-				// reactivate with delay
-				port->setOpen(CTeleporter::Inactive, nextActuator->GetDelay());
-			}
-		}
-		else {
-			port->setOpen(CTeleporter::Inactive, 0);
-		}
-		break;
-	case FeldTyp::TRICKWALL:
-		trickwall = pTargetField->HoleTrickWall();
-		if (activeActuator->GetActionType() == CActuator::Toggle) trickwall->Toggle();
-		if (activeActuator->GetActionType() == CActuator::Set) {
-			trickwall->Open(0);
-			if (activeActuator->Action() == -1 && (nextActuator == NULL || nextActuator->Action() == -1) && !activeActuator->IsOnceOnly())
-			{
-				trickwall->Close(nextActuator->GetDelay());
-			}
-		}
-		if (activeActuator->GetActionType() == CActuator::Hold) trickwall->Open(0); // triggered by Gate
-		if (activeActuator->GetActionType() == CActuator::Clear) {
-			trickwall->Close(0);
-			if (activeActuator->Action() == -1 && (nextActuator == NULL || nextActuator->Action() == -1) && !activeActuator->IsOnceOnly())
-			{
-				trickwall->Open(nextActuator->GetDelay());
-			}
-		}
-		break;
-	case FeldTyp::WALL:
-		if (activeActuator->GetActionTarget() == CActuator::ActionTarget::Remote) {
-			// switch 1: <actuator index="274" position="1">
-			// switch 2: <actuator index="275" position="3">
-			for (int dir = 0; dir < 4; dir++) {
-				pTargetActuators = pTargetField->GetActuator(COMPASS_DIRECTION(dir));
-				if (pTargetActuators.size() > 0) {
-					CActuator* gateActuator = pTargetActuators.back();
-					if (gateActuator->GetType() == CActuator::Gate) {
-						if (activeActuator->GetActionType() == CActuator::Toggle) gateActuator->IncreaseGate();
-						if (gateActuator->GateFull())
-							InvokeRemoteWallActuator(gateActuator, NULL);
-					}
-					else {
-						assert(false);
-					}
-				}
-			}
-		}
-		else if (activeActuator->GetActionTarget() == CActuator::ActionTarget::Local) {
-			for (int dir = 0; dir < 4; dir++) {
-				pTargetActuators = pTargetField->GetActuator(COMPASS_DIRECTION(dir));
-				if (pTargetActuators.size() > 0) {
-					CActuator* gateActuator = pTargetActuators.back();
-					if (gateActuator->GetType() == CActuator::Gate) {
-						if (activeActuator->GetActionType() == CActuator::Set) gateActuator->DecreaseGate();
-						if (gateActuator->GateFull())
-							InvokeRemoteWallActuator(gateActuator, NULL);
-					}
-					else {
-						// assert(false);
-						// pTargetField->RotateActuators();
-					}
-				}
-			}
-		}
-		break;
-
-	default:
-		break;
-	}
-}
 
 void CDMView::ParseClickFloor(CPoint point) {
-	CGrpHeld* grpHelden = m_pRaumView->GetHeroes();
-	CItem* pItemInHand = grpHelden->GetItemInHand();
-
-	SUBPOS itemRegionClicked = CScreenCoords::CheckHitFloor(point);
-	COMPASS_DIRECTION groupDirection = grpHelden->GetDirection();
-	SUBPOS_ABSOLUTE itemRegionReal = CHelpfulValues::GetRelativeSubPosActive(itemRegionClicked, groupDirection);
-	CItem* topItem = NULL;
-	if (itemRegionClicked == LINKSBACK || itemRegionClicked == RECHTSBACK)
-	{
-		CField* FeldVorHeld = m_pRaumView->GetMap()->GetField(CHelpfulValues::GetNextFieldKoord(VORWAERTS, grpHelden->GetDirection(), 1, grpHelden->GetVector()));
-		if (FeldVorHeld && !FeldVorHeld->BlockedToPut())
-		{
-			if (pItemInHand == NULL)
-				topItem = FeldVorHeld->TakeItem(itemRegionReal);
-			else {
-				FeldVorHeld = m_pGame->ChangeFieldWithTeleporter(FeldVorHeld, itemRegionReal, groupDirection);
-				grpHelden->DrehenAbsolut(groupDirection);
-				grpHelden->ChangeCompass();
-
-				FeldVorHeld = m_pGame->ChangeFieldWithStairs(FeldVorHeld, pItemInHand, itemRegionReal);
-
-				FeldVorHeld->PutItem(pItemInHand, itemRegionReal);
-				grpHelden->EmptyHand();
-			}
-
-		}
-	}
-	else if (itemRegionClicked == LINKSFRONT || itemRegionClicked == RECHTSFRONT) {
-		CField* FeldUnterHeld = m_pRaumView->GetMap()->GetField(grpHelden->GetVector());
-		if (FeldUnterHeld)
-		{
-			if (pItemInHand == NULL)
-				topItem = FeldUnterHeld->TakeItem(itemRegionReal);
-			else {
-				FeldUnterHeld->PutItem(pItemInHand, itemRegionReal);
-				grpHelden->EmptyHand();
-			}
-		}
-	}
-	if (itemRegionClicked != NONE && topItem) {
-		grpHelden->TakeItemInHand(topItem);
+	SUBPOS region = CScreenCoords::CheckHitFloor(point);
+	if (region != NONE) {
+		m_pGame->UseFloor(region);
 		ChangeMouseCursor();
 	}
-
 }
 
 
@@ -671,19 +387,7 @@ void CDMView::OnLButtonDown(UINT nFlags, CPoint point)
 							graphicTypeFront == ArchedAlcove ||
 							graphicTypeFront == ViAltar)
 						{
-							CItem* itemInHand = grpHelden->GetItemInHand();
-							// Alkoven & co
-							SUBPOS_ABSOLUTE posAlcove = (SUBPOS_ABSOLUTE)dir;
-							if (itemInHand == NULL) {
-								std::deque<CItem*> itemsInWall = FeldVorHeld->GetItem(posAlcove);
-								if (itemsInWall.size() > 0) {
-									grpHelden->TakeItemInHand(FeldVorHeld->TakeItem(posAlcove));
-								}
-							}
-							else {
-								FeldVorHeld->PutItem(itemInHand, posAlcove);
-								grpHelden->EmptyHand();
-							}
+							m_pGame->UseAlcove(FeldVorHeld, dir);
 						}
 					}
 				}
@@ -1174,35 +878,4 @@ void CDMView::Awake() {
 
 
 
-int CDMView::GetDataId(CItem* item) {
-	if (item->getItemType() == CItem::ItemType::WeaponItem)
-		return calcDataId(
-			((CWeapon*)item)->GetSheetForGroup(),
-			((CWeapon*)item)->GetOffsetForGroup(false));
-	else if (item->getItemType() == CItem::ItemType::ClothItem)
-		return calcDataId(
-			((CCloth*)item)->GetSheetForGroup(),
-			((CCloth*)item)->GetOffsetForGroup());
-	else if (item->getItemType() == CItem::ItemType::MiscItem)
-		return calcDataId(
-			((CMiscellaneous*)item)->GetSheetForGroup(),
-			((CMiscellaneous*)item)->GetOffsetForGroup());
-	else if (item->getItemType() == CItem::ItemType::PotionItem)
-		return calcDataId(
-			((CPotion*)item)->GetSheetForGroup(),
-			((CPotion*)item)->GetOffsetForGroup());
-	else if (item->getItemType() == CItem::ItemType::ScrollItem)
-		return calcDataId(
-			((CScroll*)item)->GetSheetForGroup(),
-			((CScroll*)item)->GetOffsetForGroup(false));
-	else if (item->getItemType() == CItem::ItemType::ContainerItem)
-		return calcDataId(
-			((CContainer*)item)->GetSheetForGroup(),
-			((CContainer*)item)->GetOffsetForGroup(false));
-	else
-		return -1;
-}
 
-int CDMView::calcDataId(int sheet, int offset) {
-	return sheet * 32 + offset;
-}
