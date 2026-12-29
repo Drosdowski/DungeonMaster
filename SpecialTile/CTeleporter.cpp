@@ -25,10 +25,13 @@ bool CTeleporter::Trigger(CDungeonMap* pMap, VEKTOR telePos, bool triggerRotate)
 	if (getScope() == TeleporterAttributes::Scope::Creatures ||
 		getScope() == TeleporterAttributes::Scope::All) {
 
-		if (pGrpMonster) {
-			pTeleporterField->RemoveMonsterGroup();
+		// Ist das Ziel durch eine andere Gruppe belegt, wird nicht teleportiert
+		if (pGrpMonster && (targetField == pTeleporterField || !targetField->GetMonsterGroup())) {
+			// nur umhängen: RemoveMonsterGroup() würde die Gruppe löschen
+			pTeleporterField->SetMonsterGroup(NULL);
 			targetField->SetMonsterGroup(pGrpMonster);
 			pGrpMonster->SetVector(toPos);
+			if (targetField != pTeleporterField) pGrpMonster->ForgetTarget();
 
 			if (!soundPlayed && m_attributes.sound) {
 				soundPlayed = true;

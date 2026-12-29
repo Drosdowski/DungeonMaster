@@ -52,6 +52,11 @@ public:
 	std::deque<CItem*> DropInventory();
 	SUBPOS_ABSOLUTE GetLastPos() { return m_lastPosition; }
 	int GetIndex() { return m_index; }
+	// zuletzt gesehene Position der Heldengruppe
+	void RememberTarget(VEKTOR pos) { m_lastSeen = pos; m_hasTarget = true; }
+	void ForgetTarget() { m_hasTarget = false; }
+	bool HasTarget() { return m_hasTarget; }
+	VEKTOR GetTarget() { return m_lastSeen; }
 	virtual ~CGrpMonster();
 	void TryToAdvanceToFirstRow(VEKTOR heroPos);
 	void TryToAdvanceToFirstRow(int index, VEKTOR monPos, VEKTOR heroPos);
@@ -66,6 +71,8 @@ private:
 	SUBPOS_ABSOLUTE m_lastPosition;
 	int m_iScaredCounter;
 	int m_index;
+	VEKTOR m_lastSeen = { 0,0,0 };
+	bool m_hasTarget = false;
 };
 
 /////////////////////////////////////////////////////////////////////////////
