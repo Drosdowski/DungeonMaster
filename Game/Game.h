@@ -1,6 +1,7 @@
 #pragma once
 #include <deque>
 #include <memory>
+#include <map>
 #include <set>
 #include <vector>
 #include "..\Items\CActuator.h"
@@ -122,6 +123,10 @@ private:
 	static const int HEARING_RANGE = 6; // Felder; weiter entfernt ist nichts zu hören
 	void AddSound(GameEvents& events, Sound sound, VEKTOR source);
 
+	// Druckplatten
+	bool IsPlatePressed(CField* field, CActuator* actuator, VEKTOR heroPos);
+	void StorePlateState(CField* field, VEKTOR heroPos);
+
 	// Schalter und Schlösser
 	void InvokeRemoteWallActuator(CActuator* activeActuator, CActuator* nextActuator, GameEvents& events);
 	int GetDataId(CItem* item);
@@ -172,5 +177,6 @@ private:
 	std::unique_ptr<CDungeonMap> m_pMap;
 	CHelpfulValues m_values;
 	std::set<int> m_primedLevels;
+	std::map<CField*, bool> m_platePressed; // Zustand der Druckplatten im letzten Tick
 	DIRECTION m_requestedMove = NIX;
 };

@@ -28,12 +28,12 @@ void CGame::TriggerActuatorsNearby(GameEvents& events) {
 	int width = m_pMap->GetMaxWidth(held.z);
 	int height = m_pMap->GetMaxHeight(held.z);
 
-	// Beim ersten Besuch einer Ebene die Gewichte nur merken: was schon auf einer
+	// Beim ersten Besuch einer Ebene den Zustand der Platten nur merken: was schon auf einer
 	// Druckplatte liegt, soll sie nicht auslösen.
 	if (m_primedLevels.insert(held.z).second) {
 		for (int i = 0; i < width; i++) {
 			for (int j = 0; j < height; j++) {
-				m_pMap->GetField(VEKTOR{ i, j, held.z })->StoreCurrentWeight(held);
+				StorePlateState(m_pMap->GetField(VEKTOR{ i, j, held.z }), held);
 			}
 		}
 	}
@@ -48,23 +48,74 @@ void CGame::TriggerActuatorsNearby(GameEvents& events) {
 	}
 }
 
-void CGame::TriggerPassiveActuators(VEKTOR fieldPos, VEKTOR heroPos, bool nearParty, GameEvents& events) {
-	CField* field = m_pMap->GetField(fieldPos);
-	std::deque<CActuator*> actuatorsAtPosition;
-
+// Der erste Aktuator eines Feldes (egal welche Position), oder NULL
+static CActuator* FirstActuator(CField* field)
+{
 	for (int direction = 0; direction < 4; direction++) {
-		// Alle Aktuatoren sammeln, egal welche Position. Aber je Position nur den jeweils ersten.
 		std::deque<CActuator*> actuators = field->GetActuator((COMPASS_DIRECTION)direction);
 		if (!actuators.empty()) {
-			actuatorsAtPosition.push_back(actuators[0]);
+			return actuators[0];
 		}
 	}
+	return NULL;
+}
 
-	if (!actuatorsAtPosition.empty()) {
-		TriggerPassiveActuator(heroPos, field, actuatorsAtPosition[0], nearParty, events);
-		field->StoreCurrentWeight(heroPos);
+bool CGame::IsPlatePressed(CField* field, CActuator* actuator, VEKTOR heroPos)
+{
+	if (field->HoleTyp() == FeldTyp::WALL) return false;
+
+	CActuator::ActuatorType type = actuator->GetType();
+	if (type != CActuator::PressurePadTPCI && type != CActuator::PressurePadTPC && type != CActuator::PressurePadP) {
+		return false;
 	}
 
+	VEKTOR pos = field->HolePos();
+	bool party = pos.x == heroPos.x && pos.y == heroPos.y && pos.z == heroPos.z
+		&& GetHeroes()->GetNumberOfHeroes() > 0;
+
+	if (type == CActuator::PressurePadP) {
+		// nur die Gruppe; data 1..4: nur bei Blick nach Nord, Ost, Süd, West
+		int data = actuator->GetData();
+		if (data >= 1 && data <= 4) {
+			return party && GetHeroes()->GetDirection() == (COMPASS_DIRECTION)(data - 1);
+		}
+		return party;
+	}
+
+	// Gruppe oder Monster (schwebende lösen nichts aus)
+	if (party) return true;
+	CGrpMonster* group = field->GetMonsterGroup();
+	if (group && !GetMonsterInfos()->GetMonsterInfo(group->GetType()).levitate) return true;
+
+	if (type == CActuator::PressurePadTPC) return false;
+
+	// Gegenstände: nur was liegt, nicht was darüber fliegt
+	double weight = 0;
+	for (int s = 0; s < 4; s++) {
+		for (CItem* item : field->GetItem((SUBPOS_ABSOLUTE)s)) {
+			if (!item->IsFlying()) {
+				weight += item->GetWeight();
+			}
+		}
+	}
+	return weight >= actuator->GetCriticalWeigth();
+}
+
+void CGame::StorePlateState(CField* field, VEKTOR heroPos)
+{
+	CActuator* actuator = FirstActuator(field);
+	if (actuator) {
+		m_platePressed[field] = IsPlatePressed(field, actuator, heroPos);
+	}
+}
+
+void CGame::TriggerPassiveActuators(VEKTOR fieldPos, VEKTOR heroPos, bool nearParty, GameEvents& events) {
+	CField* field = m_pMap->GetField(fieldPos);
+	CActuator* actuator = FirstActuator(field);
+	if (actuator) {
+		TriggerPassiveActuator(heroPos, field, actuator, nearParty, events);
+		StorePlateState(field, heroPos); // nach dem Rotieren: zählt der neue erste Aktuator
+	}
 }
 
 void CGame::TriggerPassiveActuator(VEKTOR heroPos, CField* field, CActuator* actuator, bool nearParty, GameEvents& events) {
@@ -75,10 +126,11 @@ void CGame::TriggerPassiveActuator(VEKTOR heroPos, CField* field, CActuator* act
 	VEKTOR source = field->HolePos();
 	VEKTOR target = actuator->GetType() != CActuator::Inactive && actuator->GetActionTarget() == CActuator::ActionTarget::Remote ? actuator->GetTarget() : source;
 	CField* pTargetField = m_pMap->GetField(target);
-	double critWeight = actuator->GetCriticalWeigth();
 	bool isWall = field->HoleTyp() == FeldTyp::WALL;
-	bool criticalWeightBreached = !isWall && field->CriticalWeightBreached(heroPos, critWeight);
-	bool criticalWeightGone = !isWall && field->CriticalWeightGone(heroPos, critWeight);
+	bool wasPressed = m_platePressed[field];
+	bool isPressed = IsPlatePressed(field, actuator, heroPos);
+	bool criticalWeightBreached = !wasPressed && isPressed;
+	bool criticalWeightGone = wasPressed && !isPressed;
 	switch (actuator->GetType()) { // TODO: Unterscheidung 1,2,3 monster / items / etc
 	case CActuator::PressurePadTPCI:
 	case CActuator::PressurePadTPC:
