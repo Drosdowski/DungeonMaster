@@ -62,11 +62,12 @@ void CDoor::Toggle() {
 }
 
 void CDoor::Open() {
-	if (m_state == CLOSED)
+	if (m_state == CLOSED || m_state == CLOSING)
 		m_state = OPENING;
 }
+
 void CDoor::Close() {
-	if (m_state == OPEN)
+	if (m_state == OPEN || m_state == OPENING)
 		m_state = CLOSING;
 }
 
