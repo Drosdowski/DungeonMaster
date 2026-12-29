@@ -15,6 +15,7 @@ class CDungeonMap;
 class CItemInfos;
 class CAttackInfos;
 class CMonsterInfos;
+class CMonsterConst;
 class CMovingObject;
 class CItem;
 
@@ -119,7 +120,8 @@ public:
 	CField* ChangeFieldWithStairs(CField* field, CMovingObject* object, SUBPOS_ABSOLUTE& subPos);
 
 private:
-	static const int MONSTER_SIGHT = 6; // Felder; weiter entfernte Monster sehen die Gruppe nicht
+	static const int MAX_PATH_LENGTH = 20; // Schritte, die ein Monster vorausplant
+	static const int IMMOBILE = 255; // move_dur: Monster kann sich nicht bewegen
 	static const unsigned SCENT_DURATION = 180; // Ticks, so lange ist eine Spur zu riechen (ca. 30 s)
 	static const int HEARING_RANGE = 6; // Felder; weiter entfernt ist nichts zu hören
 	void AddSound(GameEvents& events, Sound sound, VEKTOR source);
@@ -163,7 +165,8 @@ private:
 	bool HasLineOfSight(VEKTOR from, VEKTOR to);
 	bool FindPathStep(VEKTOR from, VEKTOR to, COMPASS_DIRECTION facing, bool levitate, VEKTOR& step);
 	bool FollowScent(VEKTOR from, bool levitate, VEKTOR& step);
-	bool ChooseMonsterStep(CGrpMonster* group, bool levitate, VEKTOR& step);
+	bool CanDetectHeroes(CGrpMonster* group, const CMonsterConst& mc);
+	bool ChooseMonsterStep(CGrpMonster* group, const CMonsterConst& mc, VEKTOR& step);
 	void AddMoveSound(GameEvents& events, CGrpMonster* group);
 
 	// Trigger

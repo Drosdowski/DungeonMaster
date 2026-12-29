@@ -120,6 +120,7 @@ VEKTOR CGame::MonsterMoveOrAttack(CGrpMonster* pGrpMon, GameEvents& events) {
 			// erst rückwärts, dann seitlich, dann vorwärts: Hauptsache weiter weg von der Gruppe
 			const DIRECTION escape[] = { RUECKWAERTS, LINKS_STRAFE, RECHTS_STRAFE, VORWAERTS };
 			for (DIRECTION dir : escape) {
+				if (mc.move_dur == IMMOBILE) break;
 				targetPos = CHelpfulValues::GetNextFieldKoord(dir, pGrpMon->GetDirection(), 1, monPos);
 				if (abs(targetPos.x - heroPos.x) + abs(targetPos.y - heroPos.y) <= absDist) continue;
 				targetPos = GrpMonsterWalkTo(monPos, targetPos, collision, mc.levitate);
@@ -169,7 +170,7 @@ VEKTOR CGame::MonsterMoveOrAttack(CGrpMonster* pGrpMon, GameEvents& events) {
 			}
 
 			VEKTOR step;
-			if (!ChooseMonsterStep(pGrpMon, mc.levitate, step)) return monPos;
+			if (!ChooseMonsterStep(pGrpMon, mc, step)) return monPos;
 
 			// Erst in Laufrichtung drehen, dann gehen
 			COMPASS_DIRECTION wanted = step.x > monPos.x ? EAST : step.x < monPos.x ? WEST
@@ -223,15 +224,13 @@ bool CGame::HasLineOfSight(VEKTOR from, VEKTOR to) {
 bool CGame::FindPathStep(VEKTOR from, VEKTOR to, COMPASS_DIRECTION facing, bool levitate, VEKTOR& step) {
 	static const int DX[4] = { 0, 1, 0, -1 }; // N, O, S, W
 	static const int DY[4] = { -1, 0, 1, 0 };
-	const int MAX_STEPS = 2 * MONSTER_SIGHT;
-
 	struct Node { VEKTOR pos, first; int length; };
 	std::vector<Node> queue{ { from, from, 0 } };
 	std::set<CField*> visited{ GetMap()->GetField(from) };
 
 	for (size_t head = 0; head < queue.size(); head++) {
 		Node node = queue[head];
-		if (node.length >= MAX_STEPS) continue;
+		if (node.length >= MAX_PATH_LENGTH) continue;
 		for (int i = 0; i < 4; i++) {
 			int dir = (facing + i) % 4; // Blickrichtung bevorzugen
 			VEKTOR next{ node.pos.x + DX[dir], node.pos.y + DY[dir], node.pos.z };
@@ -277,20 +276,46 @@ bool CGame::FollowScent(VEKTOR from, bool levitate, VEKTOR& step) {
 	return found;
 }
 
-// Reihenfolge: 1. Sicht, 2. Geruch, 3. letzte gesehene Position
-bool CGame::ChooseMonsterStep(CGrpMonster* pGrpMon, bool levitate, VEKTOR& step) {
+// Reihenfolge: 1. Gruppe wahrgenommen, 2. Spur, 3. letzte bekannte Position
+bool CGame::CanDetectHeroes(CGrpMonster* pGrpMon, const CMonsterConst& mc) {
 	VEKTOR monPos = pGrpMon->GetVector();
 	VEKTOR heroPos = GetMap()->GetHeroes()->GetVector();
-	int distance = abs(monPos.x - heroPos.x) + abs(monPos.y - heroPos.y);
+	int dx = heroPos.x - monPos.x, dy = heroPos.y - monPos.y;
+	int distance = abs(dx) + abs(dy);
 
-	if (distance <= MONSTER_SIGHT && HasLineOfSight(monPos, heroPos)) {
+	// Sichtkegel: 45 Grad links und rechts der Blickrichtung
+	int ahead = 0, side = 0;
+	switch (pGrpMon->GetDirection()) {
+	case NORTH: ahead = -dy; side = abs(dx); break;
+	case EAST: ahead = dx; side = abs(dy); break;
+	case SOUTH: ahead = dy; side = abs(dx); break;
+	case WEST: ahead = -dx; side = abs(dy); break;
+	}
+	bool inView = mc.side_attack || (ahead > 0 && side <= ahead);
+
+	bool seen = inView && distance <= mc.sight_range;
+	bool smelled = distance <= mc.smell_range;
+	return (seen || smelled) && HasLineOfSight(monPos, heroPos);
+}
+
+bool CGame::ChooseMonsterStep(CGrpMonster* pGrpMon, const CMonsterConst& mc, VEKTOR& step) {
+	VEKTOR monPos = pGrpMon->GetVector();
+	VEKTOR heroPos = GetMap()->GetHeroes()->GetVector();
+	bool levitate = mc.levitate;
+
+	if (mc.move_dur == IMMOBILE) {
+		if (CanDetectHeroes(pGrpMon, mc)) pGrpMon->TurnToHero(heroPos);
+		return false;
+	}
+
+	if (CanDetectHeroes(pGrpMon, mc)) {
 		pGrpMon->RememberTarget(heroPos);
 		if (FindPathStep(monPos, heroPos, pGrpMon->GetDirection(), levitate, step)) return true;
 		pGrpMon->TurnToHero(heroPos); // sichtbar, aber nicht erreichbar
 		return false;
 	}
 
-	if (FollowScent(monPos, levitate, step)) return true;
+	if (mc.smell_range > 0 && FollowScent(monPos, levitate, step)) return true;
 
 	if (pGrpMon->HasTarget()) {
 		VEKTOR target = pGrpMon->GetTarget();

@@ -6,6 +6,8 @@ public:
 	bool side_attack;
 	bool attack_anyone;
 	bool levitate;
+	int sight_range = 6; // Felder, nur in Blickrichtung
+	int smell_range = 1; // Felder, rundum; 0 = folgt keiner Spur
 	bool non_material;
 	int height;
 	bool mirror_front;
