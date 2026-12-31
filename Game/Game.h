@@ -15,6 +15,7 @@ class CDungeonMap;
 class CItemInfos;
 class CAttackInfos;
 class CMonsterInfos;
+class CMonsterConst;
 class CMovingObject;
 class CItem;
 
@@ -119,7 +120,9 @@ public:
 	CField* ChangeFieldWithStairs(CField* field, CMovingObject* object, SUBPOS_ABSOLUTE& subPos);
 
 private:
-	static const int MONSTER_SIGHT = 6; // Felder; weiter entfernte Monster verfolgen die Gruppe nicht
+	static const int MAX_PATH_LENGTH = 20; // Schritte, die ein Monster vorausplant
+	static const int IMMOBILE = 255; // move_dur: Monster kann sich nicht bewegen
+	static const unsigned SCENT_DURATION = 180; // Ticks, so lange ist eine Spur zu riechen (ca. 30 s)
 	static const int HEARING_RANGE = 6; // Felder; weiter entfernt ist nichts zu hören
 	void AddSound(GameEvents& events, Sound sound, VEKTOR source);
 
@@ -157,6 +160,15 @@ private:
 	boolean TryToAttack(CGrpMonster* group, int index, COMPASS_DIRECTION direction, int range, int power, int absDist, GameEvents& events);
 	VEKTOR GrpMonsterWalkTo(VEKTOR fromPos, VEKTOR toPos, boolean& collision, bool levitate);
 
+	// Wahrnehmung und Wegsuche
+	bool CanMonsterEnter(CField* field, bool levitate);
+	bool HasLineOfSight(VEKTOR from, VEKTOR to);
+	bool FindPathStep(VEKTOR from, VEKTOR to, COMPASS_DIRECTION facing, bool levitate, VEKTOR& step);
+	bool FollowScent(VEKTOR from, bool levitate, VEKTOR& step);
+	bool CanDetectHeroes(CGrpMonster* group, const CMonsterConst& mc);
+	bool ChooseMonsterStep(CGrpMonster* group, const CMonsterConst& mc, VEKTOR& step);
+	void AddMoveSound(GameEvents& events, CGrpMonster* group);
+
 	// Trigger
 	void TeleportAll(VEKTOR pos, GameEvents& events);
 	void TriggerActuatorsNearby(GameEvents& events);
@@ -179,4 +191,6 @@ private:
 	std::set<int> m_primedLevels;
 	std::map<CField*, bool> m_platePressed; // Zustand der Druckplatten im letzten Tick
 	DIRECTION m_requestedMove = NIX;
+	std::map<CField*, unsigned> m_scent; // Feld -> Tick, an dem die Gruppe zuletzt dort war
+	unsigned m_tick = 0;
 };

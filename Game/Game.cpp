@@ -19,6 +19,7 @@ void CGame::Load()
 	m_pAttackInfos = std::make_unique<CAttackInfos>();
 	m_pMonsterInfos = std::make_unique<CMonsterInfos>();
 	m_pMap = std::make_unique<CDungeonMap>(m_pItemInfos.get(), m_pMonsterInfos.get());
+	m_scent.clear(); // Zeiger auf Felder der alten Karte
 }
 
 CGrpHeld* CGame::GetHeroes()
@@ -54,7 +55,9 @@ GameEvents CGame::Tick(bool executeMove)
 
 	DropInventoryOfDeadHeroes(heroes, field);
 
+	m_tick++;
 	if (heroes->GetNumberOfHeroes() > 0) {
+		m_scent[field] = m_tick;
 		MoveAnythingNearby(events);
 		TriggerActuatorsNearby(events);
 	}

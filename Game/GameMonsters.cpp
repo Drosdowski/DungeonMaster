@@ -34,8 +34,17 @@ void CGame::MoveMonsters(VEKTOR monsterPos, GameEvents& events) {
 
 			CPit* pit = field->HolePit();
 			if (pit && pit->GetState() == CPit::Opened && !mc.levitate) {
-				monsterPos = MoveDown(monsterPos);
-				pGrpMon->FallingDamage();
+				VEKTOR below = MoveDown(monsterPos);
+				CField* lower = GetMap()->GetField(below);
+				if (!lower->GetMonsterGroup() &&
+					!CHelpfulValues::VectorEqual(GetMap()->GetHeroes()->GetVector(), below)) {
+					field->SetMonsterGroup(NULL);
+					lower->SetMonsterGroup(pGrpMon);
+					pGrpMon->SetVector(below);
+					pGrpMon->ForgetTarget();
+					pGrpMon->FallingDamage();
+				}
+				return;
 			}
 			if (pGrpMon->AnyoneReadyToMove())
 			{
@@ -107,30 +116,25 @@ VEKTOR CGame::MonsterMoveOrAttack(CGrpMonster* pGrpMon, GameEvents& events) {
 	if (pGrpMon->IsScared()) {
 		if (pGrpMon->AnyoneReadyToMove())
 		{
-			targetPos = CHelpfulValues::GetNextFieldKoord(RUECKWAERTS, pGrpMon->GetDirection(), 1, monPos);
-			// klappt nicht bei side-attack!
-			if (!collision) {
-				pGrpMon->ReduceScaredCounter();
+			pGrpMon->ReduceScaredCounter();
+			// erst rückwärts, dann seitlich, dann vorwärts: Hauptsache weiter weg von der Gruppe
+			const DIRECTION escape[] = { RUECKWAERTS, LINKS_STRAFE, RECHTS_STRAFE, VORWAERTS };
+			for (DIRECTION dir : escape) {
+				if (mc.move_dur == IMMOBILE) break;
+				targetPos = CHelpfulValues::GetNextFieldKoord(dir, pGrpMon->GetDirection(), 1, monPos);
+				if (abs(targetPos.x - heroPos.x) + abs(targetPos.y - heroPos.y) <= absDist) continue;
 				targetPos = GrpMonsterWalkTo(monPos, targetPos, collision, mc.levitate);
-			}
-			else {
-				DIRECTION newDirection;
-				if (rand() % 2 == 0) {
-					newDirection = LINKS_STRAFE;
+				if (!collision && !CHelpfulValues::VectorEqual(targetPos, monPos)) {
+					AddMoveSound(events, pGrpMon);
+					return targetPos;
 				}
-				else {
-					newDirection = RECHTS_STRAFE;
-				}
-				targetPos = CHelpfulValues::GetNextFieldKoord(newDirection, pGrpMon->GetDirection(), 1, monPos);
-
-				pGrpMon->DrehenAbsolut((COMPASS_DIRECTION)newDirection);
 			}
-			return targetPos;
+			// in die Enge getrieben: stehen bleiben und die Gruppe ansehen
+			pGrpMon->TurnToHero(heroPos);
+			pGrpMon->AttackOrMoveDone();
 		}
 	}
 	else {
-		if (absDist > MONSTER_SIGHT) return monPos; // Gruppe noch nicht bemerkt
-
 		int monIndex = pGrpMon->MonsterIndexReadyToAttack();
 		if (monIndex >= 0) {
 			COMPASS_DIRECTION direction = pGrpMon->GetMonster(monIndex)->GetDirection();
@@ -155,84 +159,198 @@ VEKTOR CGame::MonsterMoveOrAttack(CGrpMonster* pGrpMon, GameEvents& events) {
 				}
 			}
 		}
-		targetPos = CHelpfulValues::GetNextFieldKoord(VORWAERTS, pGrpMon->GetDirection(), 1, pGrpMon->GetVector());
-		CField* targetField = GetMap()->GetField(targetPos);
 		if (pGrpMon->AnyoneReadyToMove())
 		{
 			if (absDist == 1) {
 				// Steht neben Held, falsch gedreht -> drehen!
+				pGrpMon->RememberTarget(heroPos);
 				pGrpMon->TurnToHero(heroPos);
 				pGrpMon->TryToAdvanceToFirstRow(heroPos);
 				return monPos;
 			}
-			// Nein: Bewege näher / drehe hin
-			// todo: schlauer bewegungsalgorithmus!
 
-			int targetDist = (abs(targetPos.x - heroPos.x) + abs(targetPos.y - heroPos.y));
-			if ((targetPos.x != monPos.x || targetPos.y != monPos.y) && !targetField->BlockedToWalk()) {
+			VEKTOR step;
+			if (!ChooseMonsterStep(pGrpMon, mc, step)) return monPos;
 
-				if (absDist > targetDist)
-				{
-					// Kommt näher => Move!
-					targetPos = GrpMonsterWalkTo(monPos, targetPos, collision, mc.levitate);
-					if (!collision)
-					{
-						switch (pGrpMon->GetType()) {
-						case SKELETON:
-							AddSound(events, Sound::MoveSkeleton, pGrpMon->GetVector()); break;
-						case GIANT_SCORPION:
-						case SCREAMER:
-						case ROCKPILE:
-						case MAGENTA_WORM:
-						case PAINRAT:
-						case RUSTER:
-						case OITU:
-							AddSound(events, Sound::MoveScreamer, pGrpMon->GetVector()); break;
-						case MUMMY:
-						case GIGGLER:
-						case TROLIN:
-						case VEXIRK:
-						case DEMON:
-						case STONE_GOLEN:
-							AddSound(events, Sound::MoveMummy, pGrpMon->GetVector()); break;
-						case GHOST:
-							break;
-						case WATER_ELEMENTAL:
-						case SWAMP_SLIME:
-							AddSound(events, Sound::MoveSwampSlime, pGrpMon->GetVector()); break;
-						case COUATL:
-						case GIANT_WASP:
-							AddSound(events, Sound::MoveGiantWasp, pGrpMon->GetVector()); break;
-						case RED_DRAGON:
-							AddSound(events, Sound::MoveRedDragon, pGrpMon->GetVector()); break;
-						}
-						return targetPos;
-					}
-				}
-				else {
-					if (absDist < targetDist)
-						pGrpMon->TurnToHero(heroPos);
-					// neues Ziel weiter weg -> drehen!
+			// Erst in Laufrichtung drehen, dann gehen
+			COMPASS_DIRECTION wanted = step.x > monPos.x ? EAST : step.x < monPos.x ? WEST
+				: step.y > monPos.y ? SOUTH : NORTH;
+			for (int i = 1; i < 5; i++) {
+				CMonster* pMonster = pGrpMon->GetMonster(i);
+				if (pMonster && pMonster->GetDirection() != wanted) {
+					pGrpMon->TurnToHero(step); // dreht zum Nachbarfeld
+					return monPos;
 				}
 			}
-			else {
-				if (absDist < targetDist)
-					pGrpMon->TurnToHero(heroPos);
-				// neues Ziel weiter weg -> drehen!
 
-			}
-			// TODO stairs
-			if (abs(xDist) >= abs(yDist)) {
-				if (xDist > 0) {
-					// Monster steht tendenziel rechts vom mir -> versuch nach links zu gehen (+drehen)
-					// TODO
-				}
+			targetPos = GrpMonsterWalkTo(monPos, step, collision, mc.levitate);
+			if (!collision && !CHelpfulValues::VectorEqual(targetPos, monPos)) {
+				AddMoveSound(events, pGrpMon);
+				return targetPos;
 			}
 		}
-
 	}
 	return monPos;
+}
 
+bool CGame::CanMonsterEnter(CField* field, bool levitate) {
+	if (field->BlockedToWalk()) return false; // Wand, nicht offene Tür, Trickwand
+	if (field->HoleTyp() == FeldTyp::STAIRS) return false; // Monster nutzen keine Treppen
+	CPit* pit = field->HolePit();
+	return !pit || pit->GetState() != CPit::Opened || levitate;
+}
+
+// Gerade Linie (Bresenham); Wände, Türen und Trickwände verdecken die Sicht
+bool CGame::HasLineOfSight(VEKTOR from, VEKTOR to) {
+	int dx = abs(to.x - from.x), dy = abs(to.y - from.y);
+	int sx = to.x > from.x ? 1 : -1, sy = to.y > from.y ? 1 : -1;
+	int err = dx - dy;
+	VEKTOR pos = from;
+	while (pos.x != to.x || pos.y != to.y) {
+		int e2 = 2 * err;
+		bool stepX = e2 > -dy, stepY = e2 < dx;
+		// diagonal: nicht zwischen zwei Wandecken hindurchsehen
+		if (stepX && stepY
+			&& GetMap()->GetField(pos.x + sx, pos.y, pos.z)->BlockedToWalk()
+			&& GetMap()->GetField(pos.x, pos.y + sy, pos.z)->BlockedToWalk()) return false;
+		if (stepX) { err -= dy; pos.x += sx; }
+		if (stepY) { err += dx; pos.y += sy; }
+		if ((pos.x != to.x || pos.y != to.y) && GetMap()->GetField(pos)->BlockedToWalk()) return false;
+	}
+	return true;
+}
+
+// Breitensuche: erster Schritt auf dem kürzesten Weg zum Ziel
+bool CGame::FindPathStep(VEKTOR from, VEKTOR to, COMPASS_DIRECTION facing, bool levitate, VEKTOR& step) {
+	static const int DX[4] = { 0, 1, 0, -1 }; // N, O, S, W
+	static const int DY[4] = { -1, 0, 1, 0 };
+	struct Node { VEKTOR pos, first; int length; };
+	std::vector<Node> queue{ { from, from, 0 } };
+	std::set<CField*> visited{ GetMap()->GetField(from) };
+
+	for (size_t head = 0; head < queue.size(); head++) {
+		Node node = queue[head];
+		if (node.length >= MAX_PATH_LENGTH) continue;
+		for (int i = 0; i < 4; i++) {
+			int dir = (facing + i) % 4; // Blickrichtung bevorzugen
+			VEKTOR next{ node.pos.x + DX[dir], node.pos.y + DY[dir], node.pos.z };
+			CField* field = GetMap()->GetField(next);
+			VEKTOR first = node.length == 0 ? next : node.first;
+			if (next.x == to.x && next.y == to.y) {
+				if (!CanMonsterEnter(field, levitate)) return false;
+				step = first;
+				return true;
+			}
+			if (!CanMonsterEnter(field, levitate) || field->GetMonsterGroup()) continue;
+			if (visited.insert(field).second) {
+				queue.push_back({ next, first, node.length + 1 });
+			}
+		}
+	}
+	return false;
+}
+
+// Nachbarfeld mit der frischesten Spur, die neuer ist als die auf dem eigenen Feld
+bool CGame::FollowScent(VEKTOR from, bool levitate, VEKTOR& step) {
+	auto scentAt = [this](CField* field) -> unsigned {
+		auto it = m_scent.find(field);
+		if (it == m_scent.end() || m_tick - it->second > SCENT_DURATION) return 0;
+		return it->second;
+	};
+	static const int DX[4] = { 0, 1, 0, -1 };
+	static const int DY[4] = { -1, 0, 1, 0 };
+
+	unsigned best = scentAt(GetMap()->GetField(from));
+	bool found = false;
+	for (int dir = 0; dir < 4; dir++) {
+		VEKTOR next{ from.x + DX[dir], from.y + DY[dir], from.z };
+		CField* field = GetMap()->GetField(next);
+		if (!CanMonsterEnter(field, levitate) || field->GetMonsterGroup()) continue;
+		unsigned scent = scentAt(field);
+		if (scent > best) {
+			best = scent;
+			step = next;
+			found = true;
+		}
+	}
+	return found;
+}
+
+// Reihenfolge: 1. Gruppe wahrgenommen, 2. Spur, 3. letzte bekannte Position
+bool CGame::CanDetectHeroes(CGrpMonster* pGrpMon, const CMonsterConst& mc) {
+	VEKTOR monPos = pGrpMon->GetVector();
+	VEKTOR heroPos = GetMap()->GetHeroes()->GetVector();
+	int dx = heroPos.x - monPos.x, dy = heroPos.y - monPos.y;
+	int distance = abs(dx) + abs(dy);
+
+	// Sichtkegel: 45 Grad links und rechts der Blickrichtung
+	int ahead = 0, side = 0;
+	switch (pGrpMon->GetDirection()) {
+	case NORTH: ahead = -dy; side = abs(dx); break;
+	case EAST: ahead = dx; side = abs(dy); break;
+	case SOUTH: ahead = dy; side = abs(dx); break;
+	case WEST: ahead = -dx; side = abs(dy); break;
+	}
+	bool inView = mc.side_attack || (ahead > 0 && side <= ahead);
+
+	bool seen = inView && distance <= mc.sight_range;
+	bool smelled = distance <= mc.smell_range;
+	return (seen || smelled) && HasLineOfSight(monPos, heroPos);
+}
+
+bool CGame::ChooseMonsterStep(CGrpMonster* pGrpMon, const CMonsterConst& mc, VEKTOR& step) {
+	VEKTOR monPos = pGrpMon->GetVector();
+	VEKTOR heroPos = GetMap()->GetHeroes()->GetVector();
+	bool levitate = mc.levitate;
+
+	if (mc.move_dur == IMMOBILE) {
+		if (CanDetectHeroes(pGrpMon, mc)) pGrpMon->TurnToHero(heroPos);
+		return false;
+	}
+
+	if (CanDetectHeroes(pGrpMon, mc)) {
+		pGrpMon->RememberTarget(heroPos);
+		if (FindPathStep(monPos, heroPos, pGrpMon->GetDirection(), levitate, step)) return true;
+		pGrpMon->TurnToHero(heroPos); // sichtbar, aber nicht erreichbar
+		return false;
+	}
+
+	if (mc.smell_range > 0 && FollowScent(monPos, levitate, step)) return true;
+
+	if (pGrpMon->HasTarget()) {
+		VEKTOR target = pGrpMon->GetTarget();
+		if (target.z == monPos.z && !CHelpfulValues::VectorEqual(target, monPos)
+			&& FindPathStep(monPos, target, pGrpMon->GetDirection(), levitate, step)) return true;
+		pGrpMon->ForgetTarget(); // angekommen oder kein Weg
+	}
+	return false;
+}
+
+void CGame::AddMoveSound(GameEvents& events, CGrpMonster* pGrpMon) {
+	Sound sound;
+	switch (pGrpMon->GetType()) {
+	case SKELETON: sound = Sound::MoveSkeleton; break;
+	case GIANT_SCORPION:
+	case SCREAMER:
+	case ROCKPILE:
+	case MAGENTA_WORM:
+	case PAINRAT:
+	case RUSTER:
+	case OITU: sound = Sound::MoveScreamer; break;
+	case MUMMY:
+	case GIGGLER:
+	case TROLIN:
+	case VEXIRK:
+	case DEMON:
+	case STONE_GOLEN: sound = Sound::MoveMummy; break;
+	case WATER_ELEMENTAL:
+	case SWAMP_SLIME: sound = Sound::MoveSwampSlime; break;
+	case COUATL:
+	case GIANT_WASP: sound = Sound::MoveGiantWasp; break;
+	case RED_DRAGON: sound = Sound::MoveRedDragon; break;
+	default: return; // z.B. Geist: lautlos
+	}
+	AddSound(events, sound, pGrpMon->GetVector());
 }
 
 boolean CGame::TryToAttack(CGrpMonster* pGrpMon, int index, COMPASS_DIRECTION direction, int range, int power, int absDist, GameEvents& events) {
@@ -355,27 +473,11 @@ boolean CGame::TryToAttack(CGrpMonster* pGrpMon, int index, COMPASS_DIRECTION di
 
 VEKTOR CGame::GrpMonsterWalkTo(VEKTOR fromPos, VEKTOR toPos, boolean& collision, bool levitate) {
 	CField* pField = GetMap()->GetField(toPos);
-	FeldTyp iTyp = pField->HoleTyp();
-	CGrpHeld* pGrpHelden = GetMap()->GetHeroes();
-	CGrpMonster* otherGroup = pField->GetMonsterGroup();
-
-	if (pField->BlockedToWalk() || otherGroup) {
+	if (!CanMonsterEnter(pField, levitate) || pField->GetMonsterGroup()) {
 		collision = true;
 		return fromPos;
 	}
-	CPit* pit = pField->HolePit();
-	if (pit && !levitate) {
-		collision = true;
-		return fromPos;
-	}
-	if (CHelpfulValues::VectorEqual(pGrpHelden->GetVector(), toPos)) return fromPos;
-	if (iTyp == FeldTyp::EMPTY || iTyp == FeldTyp::PIT || iTyp == FeldTyp::TELEPORT) {
-		collision = false;
-	}
-	else if (iTyp == FeldTyp::STAIRS) {
-		// monsters do not use stairs!
-		collision = true;
-		return fromPos;
-	}
+	if (CHelpfulValues::VectorEqual(GetMap()->GetHeroes()->GetVector(), toPos)) return fromPos;
+	collision = false;
 	return toPos;
 }

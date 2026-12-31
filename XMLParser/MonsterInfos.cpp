@@ -57,6 +57,8 @@ void CMonsterInfos::ParseMonster(TiXmlElement* element) {
 	element->QueryIntAttribute("mirror_front", &help);
 	attribute.mirror_front = (help == 1);
 	element->QueryIntAttribute("mirror_front_dist", &attribute.mirror_front_dist);
+	element->QueryIntAttribute("sight_range", &attribute.sight_range);
+	element->QueryIntAttribute("smell_range", &attribute.smell_range);
 	element->QueryIntAttribute("move_dur", &attribute.move_dur);
 	element->QueryIntAttribute("attack_dur", &attribute.attack_dur);
 	element->QueryIntAttribute("armor", &attribute.armor);
