@@ -11,6 +11,8 @@
 #include "GrpHeld.h"
 #include <iostream>
 #include <cassert>
+#include <vector>
+#include <algorithm>
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -331,4 +333,54 @@ void CGrpHeld::ChangeCompass() {
 			hero->ChangeCompass();
 		}
 	}
+}
+
+// liefert die Fackel in der Hand (0 oder 1) eines lebenden Helden, sonst NULL
+static CWeapon* TorchInHand(CHeld* hero, int hand) {
+	if (!hero || !hero->isAlive()) return NULL;
+	CItem* item = hero->GetItemCarrying(hand);
+	if (!item || item->getItemType() != CItem::WeaponItem) return NULL;
+	CWeapon* weapon = (CWeapon*)item;
+	return weapon->GetType() == CWeaponAttributes::Torch ? weapon : NULL;
+}
+
+void CGrpHeld::BurnTorches() {
+	for (int i = 1; i < 5; i++) {
+		for (int hand = 0; hand < 2; hand++) {
+			CWeapon* torch = TorchInHand(GetHero(i), hand);
+			if (torch) torch->reduceCharges();
+		}
+	}
+}
+
+double CGrpHeld::GetTorchLight() {
+	std::vector<int> charges;
+	for (int i = 1; i < 5; i++) {
+		for (int hand = 0; hand < 2; hand++) {
+			CWeapon* torch = TorchInHand(GetHero(i), hand);
+			if (torch) charges.push_back(torch->GetCharges());
+		}
+	}
+	// die hellste Fackel zaehlt voll, jede weitere nur noch halb so viel wie die davor
+	std::sort(charges.rbegin(), charges.rend());
+	double light = 0, weight = 1;
+	for (int c : charges) {
+		light += weight * c;
+		weight /= 2;
+	}
+	return min(light / 15.0, 1.0);
+}
+
+void CGrpHeld::FadeMagicLight() {
+	for (size_t i = 0; i < m_magicLight.size(); ) {
+		m_magicLight[i].strength -= m_magicLight[i].fade;
+		if (--m_magicLight[i].ticksLeft <= 0) m_magicLight.erase(m_magicLight.begin() + i);
+		else i++;
+	}
+}
+
+double CGrpHeld::GetLight(bool daylight) {
+	double light = daylight ? 1.0 : GetTorchLight();
+	for (const MagicLight& magic : m_magicLight) light += magic.strength;
+	return max(0.0, min(light, 1.0));
 }

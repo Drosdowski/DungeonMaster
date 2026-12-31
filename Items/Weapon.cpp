@@ -16,7 +16,7 @@ void CWeapon::reduceCharges() {
 int CWeapon::GetOffsetForGroup(bool active) {
 	if (m_attribute.type == CWeaponAttributes::Torch) {
 		if (active) {
-			return 4 + (int)(m_attribute.charges / 4);
+			return m_attribute.charges > 0 ? 5 + (m_attribute.charges - 1) / 5 : 4;
 		}
 		else {
 			return 4;

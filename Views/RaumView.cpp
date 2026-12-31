@@ -768,6 +768,20 @@ void CRaumView::DrawActionAreaDamage(CDC* pDC, int dmg) {
 }
 
 
+// Schwarz mit der Deckkraft alpha (0..255) ueber einen Bereich legen
+static void Darken(CDC* pDC, int y, int height, int alpha) {
+	if (alpha <= 0) return;
+	CDC blackDC;
+	blackDC.CreateCompatibleDC(pDC);
+	CBitmap black;
+	black.CreateCompatibleBitmap(pDC, 1, 1);
+	CBitmap* old = blackDC.SelectObject(&black);
+	blackDC.SetPixel(0, 0, RGB(0, 0, 0));
+	BLENDFUNCTION blend = { AC_SRC_OVER, 0, (BYTE)alpha, 0 };
+	pDC->AlphaBlend(0, y, MainAreaWidth, height, &blackDC, 0, 0, 1, 1, blend);
+	blackDC.SelectObject(old);
+}
+
 void CRaumView::DrawRoom(CDC* pDC)
 {
 	CDC compCdc;
@@ -789,6 +803,11 @@ void CRaumView::DrawRoom(CDC* pDC)
 	COMPASS_DIRECTION heroDir = m_pMap->GetHeroes()->GetDirection();
 	int stx = m_values->m_stx[heroDir];
 	int sty = m_values->m_sty[heroDir];
+
+	// Tageslicht nur auf der obersten Etage, darunter Fackeln; Zauber wirken ueberall
+	double darkness = 1.0 - m_pMap->GetHeroes()->GetLight(z == 0);
+	const int BASE_DARKNESS = 190;  // Deckkraft ohne Licht ueber das ganze Bild
+	const int DEPTH_DARKNESS = 100; // zusaetzlich je Reihe Entfernung
 
 	for (int ebene = 3; ebene >= 0; ebene--)
 	{
@@ -885,7 +904,15 @@ void CRaumView::DrawRoom(CDC* pDC)
 				}
 			}
 		}
+
+		// Alles ab dieser Entfernung liegt zwischen Ober- und Unterkante der Stirnwand
+		if (ebene > 0) {
+			BITMAP wall;
+			m_pWallPic->GetWallPic(4, ebene, m_bMirror)->GetBitmap(&wall);
+			Darken(pDC, m_pWallPic->GetWallPos(4, ebene).y, wall.bmHeight * 2, (int)(darkness * DEPTH_DARKNESS));
+		}
 	}
+	Darken(pDC, 64, 272, (int)(darkness * BASE_DARKNESS));
 
 	/* Reihenfolge:
 	1  3  2

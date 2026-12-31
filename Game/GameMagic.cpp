@@ -45,31 +45,44 @@ void CGame::CastSpell()
 	bool emptyFlaskInLeftHand = itemInLeftHand && itemInLeftHand->getItemType() == CItem::PotionItem && ((CPotion*)itemInLeftHand)->GetType() == CPotionAttributes::PotionType::Empty;
 	bool emptyFlaskInRightHand = itemInRightHand && itemInRightHand->getItemType() == CItem::PotionItem && ((CPotion*)itemInRightHand)->GetType() == CPotionAttributes::PotionType::Empty;
 
+	const int MINUTE = 360; // Ticks
+	int power = spell[1]; // 1 (Lo) .. 6 (Mon)
+
+	// Licht und Dunkelheit
+	if (spell[2] == 4 && spell[3] <= 0) { // Ful: Torch
+		grpHelden->AddMagicLight(0.2 + 0.1 * power, power * MINUTE);
+	}
+	else if (spell[2] == 3 && spell[3] == 4 && spell[4] == 5) { // Oh Ir Ra: Light
+		grpHelden->AddMagicLight(0.4 + 0.1 * power, 2 * power * MINUTE);
+	}
+	else if (spell[2] == 5 && spell[3] == 4 && spell[4] == 6) { // Des Ir Sar: Darkness
+		grpHelden->AddMagicLight(-0.15 * power, power * MINUTE);
+	}
 	// Magic Missiles
-	if (spell[2] == 4 && spell[3] == 4 && spell[4] <= 0) {
-		CastMagicMissile(grpHelden, GetMap(), CMagicMissile::MagicMissileType::Fireball, spell[1]);
+	else if (spell[2] == 4 && spell[3] == 4 && spell[4] <= 0) {
+		CastMagicMissile(grpHelden, GetMap(), CMagicMissile::MagicMissileType::Fireball, power);
 	}
 	else if (spell[2] == 5 && spell[3] == 1 && spell[4] <= 0) {
-		CastMagicMissile(grpHelden, GetMap(), CMagicMissile::MagicMissileType::Poison, spell[1]);
+		CastMagicMissile(grpHelden, GetMap(), CMagicMissile::MagicMissileType::Poison, power);
 	}
 	else if (spell[2] == 3 && spell[3] == 3 && spell[4] == 5) {
-		CastMagicMissile(grpHelden, GetMap(), CMagicMissile::MagicMissileType::Lightning, spell[1]);
+		CastMagicMissile(grpHelden, GetMap(), CMagicMissile::MagicMissileType::Lightning, power);
 	}
 	else if (spell[2] == 6 && spell[3] <= 0) {
-		CastMagicMissile(grpHelden, GetMap(), CMagicMissile::MagicMissileType::OpenDoor, spell[1]);
+		CastMagicMissile(grpHelden, GetMap(), CMagicMissile::MagicMissileType::OpenDoor, power);
 	}
 	else if (spell[2] == 5 && spell[3] == 2 && spell[4] <= 0) {
-		CastMagicMissile(grpHelden, GetMap(), CMagicMissile::MagicMissileType::AntiMagic, spell[1]);
+		CastMagicMissile(grpHelden, GetMap(), CMagicMissile::MagicMissileType::AntiMagic, power);
 	}
 	// Potions
 	else if (spell[2] == 1 || spell[2] == 2)
 	{
 		CPotionAttributes::PotionType potionTyp = ((spell[2] == 1) ? CPotionAttributes::Ma : CPotionAttributes::Vi);
 		if (emptyFlaskInRightHand) {
-			CastPotion((CPotion*)itemInRightHand, spell[1], potionTyp);
+			CastPotion((CPotion*)itemInRightHand, power, potionTyp);
 		}
 		else if (emptyFlaskInLeftHand) {
-			CastPotion((CPotion*)itemInLeftHand, spell[1], potionTyp);
+			CastPotion((CPotion*)itemInLeftHand, power, potionTyp);
 		}
 	}
 	pHeld->resetRuneTable();

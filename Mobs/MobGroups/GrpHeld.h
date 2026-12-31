@@ -9,6 +9,7 @@
 // Ansicht CGrpChar 
 
 class CItem;
+#include <vector>
 class CAttackInfos;
 class CChampion;
 class CGrpHeld: public CGrpChar
@@ -25,6 +26,13 @@ public:
 	
 	CHeld* GetHero(int iID) { return (CHeld*)m_pMember[iID]; }
 	CHeld* GetHeroBySubPos(SUBPOS_ABSOLUTE pos);
+	// Fackeln in den Händen der lebenden Helden
+	void BurnTorches();
+	double GetTorchLight(); // 0 = dunkel, 1 = voll hell
+	// Zauberlicht (strength > 0) oder Zauberdunkel (< 0), klingt ueber duration Ticks ab
+	void AddMagicLight(double strength, int duration) { m_magicLight.push_back({ strength, strength / duration, duration }); }
+	void FadeMagicLight();
+	double GetLight(bool daylight); // Tageslicht bzw. Fackeln plus Zauber, 0..1
 	CHeld* GetActiveHero() { return (CHeld*)m_pMember[m_iAktiverHeld]; }
 	CHeld* GetAttackingHero();
 
@@ -75,6 +83,9 @@ protected:
 	CItem* m_pItemInHand = NULL;
 	GroupMode m_Modus;
 
+private:
+	struct MagicLight { double strength; double fade; int ticksLeft; };
+	std::vector<MagicLight> m_magicLight;
 };
 
 /////////////////////////////////////////////////////////////////////////////

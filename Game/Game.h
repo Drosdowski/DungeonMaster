@@ -122,6 +122,7 @@ public:
 private:
 	static const int MAX_PATH_LENGTH = 20; // Schritte, die ein Monster vorausplant
 	static const int IMMOBILE = 255; // move_dur: Monster kann sich nicht bewegen
+	static const unsigned TORCH_BURN_TICKS = 360; // Ticks je Ladung (ca. 1 min, volle Fackel 15 min)
 	static const unsigned SCENT_DURATION = 180; // Ticks, so lange ist eine Spur zu riechen (ca. 30 s)
 	static const int HEARING_RANGE = 6; // Felder; weiter entfernt ist nichts zu hören
 	void AddSound(GameEvents& events, Sound sound, VEKTOR source);

@@ -11,6 +11,7 @@ public:
 	int GetCharges() { return m_attribute.charges; }
 	CWeaponConst  GetAttributes() { return m_attribute.fixAttributes;  }
 	void reduceCharges();
+	void SetCharges(int charges) { m_attribute.charges = charges; }
 	double GetWeight();
 	CString GetName();
 

@@ -378,7 +378,10 @@ void CDungeonMap::ParseWeapons(TiXmlElement* weaponItem, VEKTOR coords) {
 	weaponItem->QueryIntAttribute("index", &index);
 	weaponItem->QueryIntAttribute("position", &subPos);
 
-	m_pFeld[coords.x][coords.y][coords.z]->PutWeapon(new CWeapon(index, m_weaponAtt[index]), (SUBPOS_ABSOLUTE)subPos);
+	CWeapon* weapon = new CWeapon(index, m_weaponAtt[index]);
+	int charges;
+	if (weaponItem->QueryIntAttribute("charges", &charges) == TIXML_SUCCESS) weapon->SetCharges(charges);
+	m_pFeld[coords.x][coords.y][coords.z]->PutWeapon(weapon, (SUBPOS_ABSOLUTE)subPos);
 }
 
 void CDungeonMap::ParseCloth(TiXmlElement* clothItem, VEKTOR coords) {
@@ -1245,6 +1248,8 @@ void CDungeonMap::SaveHero(TiXmlElement* heroes, int id) {
 				heroItem->SetAttribute("item", itemId);
 				heroItem->SetAttribute("index", item->GetIndex());
 				heroItem->SetAttribute("type", item->getItemType());
+				if (item->getItemType() == CItem::WeaponItem)
+					heroItem->SetAttribute("charges", ((CWeapon*)item)->GetCharges());
 				hero->LinkEndChild(heroItem);
 			}
 		}
@@ -1332,6 +1337,8 @@ void CDungeonMap::SaveMap(TiXmlElement* maps, int level) {
 						TiXmlElement* item = new TiXmlElement(pItem->getItemTypeString());
 						item->SetAttribute("index", pItem->GetIndex());
 						item->SetAttribute("position", subPos);
+						if (pItem->getItemType() == CItem::WeaponItem)
+							item->SetAttribute("charges", ((CWeapon*)pItem)->GetCharges());
 						items->LinkEndChild(item);
 					}
 
@@ -1476,6 +1483,10 @@ void CDungeonMap::LoadHero(TiXmlElement* hero) {
 		switch (type) {
 		case CItem::WeaponItem:
 			weapon = new CWeapon(index, m_weaponAtt[index]);
+			{
+				int charges;
+				if (heroItem->QueryIntAttribute("charges", &charges) == TIXML_SUCCESS) weapon->SetCharges(charges);
+			}
 			held->SwitchItemAt(itemId, (CItem*)weapon);
 			break;
 		case CItem::MiscItem:

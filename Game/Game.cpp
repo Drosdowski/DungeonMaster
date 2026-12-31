@@ -56,6 +56,8 @@ GameEvents CGame::Tick(bool executeMove)
 	DropInventoryOfDeadHeroes(heroes, field);
 
 	m_tick++;
+	if (m_tick % TORCH_BURN_TICKS == 0) heroes->BurnTorches();
+	heroes->FadeMagicLight();
 	if (heroes->GetNumberOfHeroes() > 0) {
 		m_scent[field] = m_tick;
 		MoveAnythingNearby(events);
